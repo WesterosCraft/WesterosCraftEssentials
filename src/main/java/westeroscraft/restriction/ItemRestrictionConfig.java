@@ -12,13 +12,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Root POJO for config/item-restrictions.json.
+ * Root POJO for config/westeros-essentials/item-restrictions.json.
  * Loaded and reloaded by ItemRestrictionManager.
  */
 public class ItemRestrictionConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("westeroscraft-essentials");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path CONFIG_PATH = Path.of("config/item-restrictions.json");
+    private static final Path CONFIG_PATH = Path.of("config/westeros-essentials/item-restrictions.json");
 
     public List<ItemRestrictionRule> rules = new ArrayList<>();
 

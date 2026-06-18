@@ -14,7 +14,7 @@ import java.util.List;
 public class WesterosCraftConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("westeroscraft-essentials");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path CONFIG_FILE = Path.of("config/westeroscraft-essentials.json");
+    private static final Path CONFIG_FILE = Path.of("config/westeros-essentials/westeroscraft-essentials.json");
 
     public static boolean disableIceMelt = false;
     public static boolean disableSnowMelt = false;

@@ -29,7 +29,7 @@ WesterosCraftEssentials is a Fabric mod for Minecraft 1.21.1 that provides serve
 
 **Entry Point**: `WesterosCraftEssentials.java` - Implements `ModInitializer`, loads config on initialization.
 
-**Configuration System**: `config/WesterosCraftConfig.java` - JSON-based config stored at `config/westeroscraft-essentials.json`. Static fields are loaded from JSON at startup. To add a new config option:
+**Configuration System**: `config/WesterosCraftConfig.java` - JSON-based config stored at `config/westeros-essentials/westeroscraft-essentials.json`. Static fields are loaded from JSON at startup. To add a new config option:
 1. Add static field to `WesterosCraftConfig`
 2. Add corresponding field to inner `ConfigData` class
 3. Add assignment in `load()` method
@@ -65,7 +65,7 @@ The `restore/AutoRestoreManager.java` handles automatic restoration of doors, tr
 3. After a configurable delay, the block reverts to its original state
 4. Creative mode players are exempt - their changes are permanent and cancel pending restores
 
-**Config structure** (in `config/westeroscraft-essentials.json`):
+**Config structure** (in `config/westeros-essentials/westeroscraft-essentials.json`):
 ```json
 {
   "autoRestore": {

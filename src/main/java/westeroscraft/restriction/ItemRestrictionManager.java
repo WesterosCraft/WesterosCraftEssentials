@@ -22,7 +22,7 @@ import java.util.regex.PatternSyntaxException;
 /**
  * Core manager for item and block interaction restrictions.
  *
- * Config is loaded from config/item-restrictions.json and indexed at startup (and on reload).
+ * Config is loaded from config/westeros-essentials/item-restrictions.json and indexed at startup (and on reload).
  * On each player interaction the lookup is O(1) per item/block ID.
  *
  * LuckPerms is a soft dependency — if absent, only wildcard ("*") denied_groups rules apply.

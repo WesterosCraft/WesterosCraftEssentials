@@ -46,7 +46,7 @@ A large array of mixins to prevent randomTick events:
 
 ## Item Restrictions
 
-Item restrictions allow server admins to prevent specific groups of players from using items. Rules are defined in `config/item-restrictions.json`, which is created automatically on first run with an inactive example rule.
+Item restrictions allow server admins to prevent specific groups of players from using items. Rules are defined in `config/westeros-essentials/item-restrictions.json`, which is created automatically on first run with an inactive example rule.
 
 Restrictions are checked server-side only. The file can be reloaded at runtime without a server restart using `/datapack reload`.
 
