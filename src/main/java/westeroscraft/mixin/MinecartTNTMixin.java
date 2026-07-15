@@ -11,8 +11,8 @@ import westeroscraft.config.WesterosCraftConfig;
 public abstract class MinecartTNTMixin {
     protected MinecartTNTMixin() {}
 
-    @Inject(method = "explode*", at = @At("HEAD"), cancellable=true)
-    private void doExplode(double radius, CallbackInfo ci) {
+    @Inject(method = "explode(Lnet/minecraft/world/damagesource/DamageSource;D)V", at = @At("HEAD"), cancellable=true)
+    private void doExplode(CallbackInfo ci) {
         if (WesterosCraftConfig.disableTNTExplode) {
             ci.cancel();
         }

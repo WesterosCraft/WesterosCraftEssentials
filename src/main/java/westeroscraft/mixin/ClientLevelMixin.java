@@ -22,7 +22,7 @@ public abstract class ClientLevelMixin extends Level {
 
     @Override
     public float getRainLevel(float d) {
-        if(WesterosCraftEssentialsClient.INSTANCE.enabledWeather) {
+        if(WesterosCraftEssentialsClient.INSTANCE != null && WesterosCraftEssentialsClient.INSTANCE.enabledWeather) {
             return WesterosCraftEssentialsClient.INSTANCE.rainLevel;
         }
         return super.getRainLevel(d);
@@ -30,7 +30,7 @@ public abstract class ClientLevelMixin extends Level {
 
     @Override
     public float getThunderLevel(float d) {
-        if(WesterosCraftEssentialsClient.INSTANCE.enabledWeather) {
+        if(WesterosCraftEssentialsClient.INSTANCE != null && WesterosCraftEssentialsClient.INSTANCE.enabledWeather) {
             return WesterosCraftEssentialsClient.INSTANCE.thunderLevel;
         }
         return super.getThunderLevel(d);

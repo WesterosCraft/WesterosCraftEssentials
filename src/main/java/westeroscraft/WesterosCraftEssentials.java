@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import westeroscraft.adventure.GameModeEnforcer;
+import westeroscraft.commands.HatCommand;
 import westeroscraft.commands.WceReloadCommand;
 import westeroscraft.config.WesterosCraftConfig;
 import westeroscraft.restore.AutoRestoreManager;
@@ -26,9 +27,10 @@ public class WesterosCraftEssentials implements ModInitializer {
 			if (success) ItemRestrictionManager.reload();
 		});
 
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-			WceReloadCommand.register(dispatcher)
-		);
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+			WceReloadCommand.register(dispatcher);
+			HatCommand.register(dispatcher);
+		});
 
 		GameModeEnforcer.init();
 

@@ -44,6 +44,11 @@ public class WesterosCraftConfig {
     public static boolean blockWitherSpawn = false;
     public static boolean disableMushroomGrowFade = false;
     public static boolean mushroomSurviveAny = false;
+    public static boolean disableSaplingGrowth = false;
+    public static boolean disableSweetBerryGrowth = false;
+    public static boolean disableCocoaGrowth = false;
+    public static boolean disableChorusGrowth = false;
+    public static boolean disablePitcherCropGrowth = false;
     public static AutoRestoreConfig autoRestore = new AutoRestoreConfig();
     public static boolean disableItemDrops = true;
     public static boolean forceAdventureMode = true;
@@ -91,6 +96,11 @@ public class WesterosCraftConfig {
         boolean disableVineGrowFade = true;
         boolean vineSurviveAny = true;
         boolean disableDripstoneTransfer = true;
+        boolean disableSaplingGrowth = true;
+        boolean disableSweetBerryGrowth = true;
+        boolean disableCocoaGrowth = true;
+        boolean disableChorusGrowth = true;
+        boolean disablePitcherCropGrowth = true;
         AutoRestoreConfig autoRestore = new AutoRestoreConfig();
     }
 
@@ -98,63 +108,60 @@ public class WesterosCraftConfig {
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
 
+            ConfigData data;
             if (Files.exists(CONFIG_FILE)) {
                 String json = Files.readString(CONFIG_FILE);
-                ConfigData data = GSON.fromJson(json, ConfigData.class);
+                data = GSON.fromJson(json, ConfigData.class);
                 save(data);
-                disableIceMelt = data.disableIceMelt;
-                disableSnowMelt = data.disableSnowMelt;
-                snowLayerSurviveAny = data.snowLayerSurviveAny;
-                doPreventLeafDecay = data.doPreventLeafDecay;
-                disableCropGrowth = data.disableCropGrowth;
-                cropSurviveAny = data.cropSurviveAny;
-                disableBambooSpread = data.disableBambooSpread;
-                bambooSurviveAny = data.bambooSurviveAny;
-                disableCactusGrowth = data.disableCactusGrowth;
-                cactusSurviveAny = data.cactusSurviveAny;
-                disableFallingBlocks = data.disableFallingBlocks;
-                disableFarmStomping = data.disableFarmStomping;
-                disableHunger = data.disableHunger;
-                disablePlantGrowFade = data.disablePlantGrowFade;
-                blockHangingItemChanges = data.blockHangingItemChanges;
-                disableTNTExplode = data.disableTNTExplode;
-                disableNetherWartGrowFade = data.disableNetherWartGrowFade;
-                disableStemGrowFade = data.disableStemGrowFade;
-                disableSugarCaneGrowFade = data.disableSugarCaneGrowFade;
-                sugarCaneSurviveAny = data.sugarCaneSurviveAny;
-                disableVineGrowFade = data.disableVineGrowFade;
-                vineSurviveAny = data.vineSurviveAny;
-                disableDripstoneTransfer = data.disableDripstoneTransfer;
-                disableGrassSpread = data.disableGrassSpread;
-                disableFluidTicking = data.disableFluidTicking;
-                blockWitherSpawn = data.blockWitherSpawn;
-                disableMushroomGrowFade = data.disableMushroomGrowFade;
-                mushroomSurviveAny = data.mushroomSurviveAny;
-                disableItemDrops = data.disableItemDrops;
-                forceAdventureMode = data.forceAdventureMode;
-                if (data.autoRestore != null) {
-                    autoRestore = data.autoRestore;
-                }
-                LOGGER.info("Loaded config: disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}",
-                    disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode);
-                LOGGER.info("AutoRestore config: enabled={}, delaySeconds={}, permission={}",
-                    autoRestore.enabled, autoRestore.delaySeconds, autoRestore.permission);
             } else {
-                saveDefaults();
+                data = new ConfigData();
+                Files.writeString(CONFIG_FILE, GSON.toJson(data));
+                LOGGER.info("Created default config file");
             }
+            disableIceMelt = data.disableIceMelt;
+            disableSnowMelt = data.disableSnowMelt;
+            snowLayerSurviveAny = data.snowLayerSurviveAny;
+            doPreventLeafDecay = data.doPreventLeafDecay;
+            disableCropGrowth = data.disableCropGrowth;
+            cropSurviveAny = data.cropSurviveAny;
+            disableBambooSpread = data.disableBambooSpread;
+            bambooSurviveAny = data.bambooSurviveAny;
+            disableCactusGrowth = data.disableCactusGrowth;
+            cactusSurviveAny = data.cactusSurviveAny;
+            disableFallingBlocks = data.disableFallingBlocks;
+            disableFarmStomping = data.disableFarmStomping;
+            disableHunger = data.disableHunger;
+            disablePlantGrowFade = data.disablePlantGrowFade;
+            blockHangingItemChanges = data.blockHangingItemChanges;
+            disableTNTExplode = data.disableTNTExplode;
+            disableNetherWartGrowFade = data.disableNetherWartGrowFade;
+            disableStemGrowFade = data.disableStemGrowFade;
+            disableSugarCaneGrowFade = data.disableSugarCaneGrowFade;
+            sugarCaneSurviveAny = data.sugarCaneSurviveAny;
+            disableVineGrowFade = data.disableVineGrowFade;
+            vineSurviveAny = data.vineSurviveAny;
+            disableDripstoneTransfer = data.disableDripstoneTransfer;
+            disableGrassSpread = data.disableGrassSpread;
+            disableFluidTicking = data.disableFluidTicking;
+            blockWitherSpawn = data.blockWitherSpawn;
+            disableMushroomGrowFade = data.disableMushroomGrowFade;
+            mushroomSurviveAny = data.mushroomSurviveAny;
+            disableSaplingGrowth = data.disableSaplingGrowth;
+            disableSweetBerryGrowth = data.disableSweetBerryGrowth;
+            disableCocoaGrowth = data.disableCocoaGrowth;
+            disableChorusGrowth = data.disableChorusGrowth;
+            disablePitcherCropGrowth = data.disablePitcherCropGrowth;
+            disableItemDrops = data.disableItemDrops;
+            forceAdventureMode = data.forceAdventureMode;
+            if (data.autoRestore != null) {
+                autoRestore = data.autoRestore;
+            }
+            LOGGER.info("Loaded config: disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}",
+                disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode);
+            LOGGER.info("AutoRestore config: enabled={}, delaySeconds={}, permission={}",
+                autoRestore.enabled, autoRestore.delaySeconds, autoRestore.permission);
         } catch (IOException e) {
             LOGGER.error("Failed to load config", e);
-        }
-    }
-
-    private static void saveDefaults() {
-        try {
-            ConfigData data = new ConfigData();
-            String json = GSON.toJson(data);
-            Files.writeString(CONFIG_FILE, json);
-            LOGGER.info("Created default config file");
-        } catch (IOException e) {
-            LOGGER.error("Failed to create default config", e);
         }
     }
 
