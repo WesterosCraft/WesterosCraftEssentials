@@ -90,5 +90,5 @@ Use `allDoors`/`allGates`/`allTrapDoors` to apply to all blocks of that type, or
 - Fabric API
 - Minecraft 1.21.1
 - Java 21
-- LuckPerms API 5.4 (compileOnly - optional runtime dependency)
+- LuckPerms API 5.5 (compileOnly - optional runtime dependency)
 - Uses official Mojang mappings (not Yarn)
