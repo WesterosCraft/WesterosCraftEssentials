@@ -3,8 +3,10 @@ package westeroscraft.mixin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BambooStalkBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,5 +43,18 @@ public abstract class BambooBlockMixin {
         if (WesterosCraftConfig.bambooSurviveAny) {
             cir.setReturnValue(true);
         }
+    }
+
+    // Vanilla refuses to place bamboo on unsupported blocks before canSurvive is checked
+    @Inject(method = "getStateForPlacement", at = @At("RETURN"), cancellable = true)
+    private void onGetStateForPlacement(BlockPlaceContext context, CallbackInfoReturnable<BlockState> cir) {
+        if (!WesterosCraftConfig.bambooSurviveAny || cir.getReturnValue() != null) return;
+        BlockPos pos = context.getClickedPos();
+        if (!context.getLevel().getFluidState(pos).isEmpty()) return;
+        // Same choice vanilla makes on supported ground
+        BlockState above = context.getLevel().getBlockState(pos.above());
+        cir.setReturnValue(above.is(Blocks.BAMBOO)
+            ? Blocks.BAMBOO.defaultBlockState().setValue(BambooStalkBlock.AGE, above.getValue(BambooStalkBlock.AGE))
+            : Blocks.BAMBOO_SAPLING.defaultBlockState());
     }
 }

@@ -13,10 +13,14 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import westeroscraft.config.WesterosCraftConfig;
 import westeroscraft.restriction.ItemRestrictionManager;
 
 /**
- * Group-aware protection for painting removal.
+ * Protection for painting removal.
+ *
+ * With blockHangingItemChanges on, only creative players can break paintings, matching what
+ * ItemFrameMixin does for item frames. On top of that, removal is group-aware:
  *
  * When a player attacks a painting, the same item-restrictions.json rule that governs the
  * minecraft:painting item (evaluated in "attack" mode) decides whether the removal is allowed.
@@ -38,6 +42,11 @@ public abstract class BlockAttachedEntityMixin extends Entity {
     private void wce$checkPaintingRemoval(DamageSource src, float damage,
                                           CallbackInfoReturnable<Boolean> cir) {
         if (!((Entity) this instanceof Painting)) return;
+
+        if (!src.isCreativePlayer() && WesterosCraftConfig.blockHangingItemChanges) {
+            cir.setReturnValue(Boolean.FALSE);
+            return;
+        }
         Entity attacker = src.getEntity();
         if (!(attacker instanceof ServerPlayer player)) return;
 

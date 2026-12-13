@@ -82,12 +82,21 @@ public class ItemRestrictionManager {
         LOGGER.info("ItemRestrictionManager initialized");
     }
 
-    public static void reload() {
-        loadAndIndex("reloaded");
+    /**
+     * Reload the rules from disk. If the file is invalid the rules already in use are kept.
+     *
+     * @return true if the rules were reloaded
+     */
+    public static boolean reload() {
+        return loadAndIndex("reloaded");
     }
 
-    private static void loadAndIndex(String verb) {
+    private static boolean loadAndIndex(String verb) {
         ItemRestrictionConfig config = ItemRestrictionConfig.load();
+        if (config == null) {
+            LOGGER.error("Item restriction rules were not {}; the rules already in use are unchanged", verb);
+            return false;
+        }
 
         Map<String, Map<String, List<ItemRestrictionRule>>> newExact = new HashMap<>();
         Map<String, List<PatternEntry>> newPatterns = new HashMap<>();
@@ -181,6 +190,7 @@ public class ItemRestrictionManager {
 
         index = new IndexSnapshot(newExact, newPatterns, newBlockExact, newBlockPatterns, newContainerMenuRules);
         LOGGER.info("ItemRestrictionManager {} ({} rule(s))", verb, config.rules.size());
+        return true;
     }
 
     private static List<String> expandModes(List<String> modes) {

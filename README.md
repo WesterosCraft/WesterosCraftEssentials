@@ -10,6 +10,8 @@ A /pweather command to allow players to set their own weather without affecting 
 
 A registry that tracks the opening and closing of doors, gates and trapdoors. When a guest opens or closes a door, after some time, it is reset to it's original condition
 
+`/wce reload` (permission level 2) reloads the main config and the item restriction rules without a restart. If a file is invalid, the settings already in use are kept. Turning off the bamboo, crop, leaf, nether wart, plant or fluid growth options this way only takes full effect after a restart.
+
 A large array of mixins to prevent randomTick events:
 
 | Config                    | Default | Notes                                                                      |
@@ -43,12 +45,18 @@ A large array of mixins to prevent randomTick events:
 | disableVineGrowFade       | true    | Prevents Vine growth                                                       |
 | vineSurviveAny            | true    | Allows vines to be placed in places ordinarily not allowed                 |
 | disableDripstoneTransfer  | true    | Prevents dripstone from drying mud and lava farming                        |
+| disableSaplingGrowth      | true    | Prevents saplings from growing (bonemeal still works)                      |
+| disableSweetBerryGrowth   | true    | Prevents sweet berry bush growth                                           |
+| disableCocoaGrowth        | true    | Prevents cocoa growth                                                      |
+| disableChorusGrowth       | true    | Prevents chorus flower growth                                              |
+| disablePitcherCropGrowth  | true    | Prevents pitcher crop growth                                               |
+| disableItemDrops          | true    | Deletes items that players drop, including on death without keepInventory  |
 
 ## Item Restrictions
 
 Item restrictions allow server admins to prevent specific groups of players from using items. Rules are defined in `config/westeros-essentials/item-restrictions.json`, which is created automatically on first run with an inactive example rule.
 
-Restrictions are checked server-side only. The file can be reloaded at runtime without a server restart using `/datapack reload`.
+Restrictions are checked server-side only. The file can be reloaded at runtime without a server restart using `/wce reload` or `/reload`. If the file is invalid, the rules already in use are kept and the problem is written to the server log.
 
 ### LuckPerms integration
 

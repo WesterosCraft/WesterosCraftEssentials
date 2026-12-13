@@ -32,7 +32,7 @@ WesterosCraftEssentials is a Fabric mod for Minecraft 1.21.1 that provides serve
 **Configuration System**: `config/WesterosCraftConfig.java` - JSON-based config stored at `config/westeros-essentials/westeroscraft-essentials.json`. Static fields are loaded from JSON at startup. To add a new config option:
 1. Add static field to `WesterosCraftConfig`
 2. Add corresponding field to inner `ConfigData` class
-3. Add assignment in `load()` method
+3. Add assignment in `apply()` method
 
 **Mixin System**: All mixins are in `westeroscraft.mixin` package and registered in `westeroscraft-essentials.mixins.json`. Mixins inject into vanilla Minecraft classes to:
 - Cancel behaviors (e.g., ice melting, snow melting)
@@ -61,7 +61,7 @@ The `restore/AutoRestoreManager.java` handles automatic restoration of doors, tr
 
 **How it works:**
 1. Mixins (`DoorBlockMixin`, `TrapDoorBlockMixin`, `FenceGateBlockMixin`) intercept player interactions
-2. If player has the configured permission (default: `westeroscraft.autorestore`), the original state is recorded
+2. If player has the configured permission (default: `wcessentials.autorestore`), the original state is recorded
 3. After a configurable delay, the block reverts to its original state
 4. Creative mode players are exempt - their changes are permanent and cancel pending restores
 
@@ -71,7 +71,7 @@ The `restore/AutoRestoreManager.java` handles automatic restoration of doors, tr
   "autoRestore": {
     "enabled": true,
     "delaySeconds": 30,
-    "permission": "westeroscraft.autorestore",
+    "permission": "wcessentials.autorestore",
     "allDoors": false,
     "allGates": false,
     "allTrapDoors": false,

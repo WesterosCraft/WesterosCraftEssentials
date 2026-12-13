@@ -2,17 +2,22 @@ package westeroscraft.restore;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluids;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import westeroscraft.config.WesterosCraftConfig;
+import westeroscraft.mixin.FenceGateBlockAccessor;
+import westeroscraft.mixin.TrapDoorBlockInvoker;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -83,8 +88,19 @@ public class AutoRestoreManager {
         };
     }
 
+    /** Both halves of a door share one key (the lower half), so clicking either half updates the same restore. */
+    private static PendingRestore keyFor(Level level, BlockPos pos, BlockType type) {
+        if (type == BlockType.DOOR) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
+                pos = pos.below();
+            }
+        }
+        return new PendingRestore(level, pos);
+    }
+
     public static void scheduleRestore(Level level, BlockPos pos, boolean originalOpen, BlockType type) {
-        PendingRestore key = new PendingRestore(level, pos);
+        PendingRestore key = keyFor(level, pos, type);
         Map<PendingRestore, RestoreInfo> map = getMapForType(type);
 
         RestoreInfo existing = map.get(key);
@@ -102,7 +118,7 @@ public class AutoRestoreManager {
     }
 
     public static void cancelRestore(Level level, BlockPos pos, BlockType type) {
-        PendingRestore key = new PendingRestore(level, pos);
+        PendingRestore key = keyFor(level, pos, type);
         Map<PendingRestore, RestoreInfo> map = getMapForType(type);
 
         if (map.remove(key) != null) {
@@ -178,7 +194,10 @@ public class AutoRestoreManager {
                     if (currentOpen != info.originalOpen) {
                         state = state.setValue(FenceGateBlock.OPEN, info.originalOpen);
                         pending.level.setBlock(pending.pos, state, 10);
-                        pending.level.levelEvent(null, info.originalOpen ? 1008 : 1014, pending.pos, 0);
+                        WoodType woodType = ((FenceGateBlockAccessor) block).wce$getType();
+                        pending.level.playSound(null, pending.pos,
+                            info.originalOpen ? woodType.fenceGateOpen() : woodType.fenceGateClose(),
+                            SoundSource.BLOCKS, 1.0F, pending.level.getRandom().nextFloat() * 0.1F + 0.9F);
                         pending.level.gameEvent(null, info.originalOpen ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pending.pos);
                         String blockId = BuiltInRegistries.BLOCK.getKey(block).toString();
                         LOGGER.info("Auto-restored fence gate {} at {} to open={}", blockId, pending.pos, info.originalOpen);
@@ -206,9 +225,8 @@ public class AutoRestoreManager {
                     if (currentOpen != info.originalOpen) {
                         state = state.setValue(TrapDoorBlock.OPEN, info.originalOpen);
                         pending.level.setBlock(pending.pos, state, 10);
-                        // Play trapdoor sound (levelEvent 1037 = wooden trapdoor open, 1007 = wooden trapdoor close)
-                        pending.level.levelEvent(null, info.originalOpen ? 1037 : 1007, pending.pos, 0);
-                        pending.level.gameEvent(null, info.originalOpen ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pending.pos);
+                        // Plays the sound for this trapdoor's material and sends the open/close game event
+                        ((TrapDoorBlockInvoker) block).wce$playSound(null, pending.level, pending.pos, info.originalOpen);
                         if (state.getValue(TrapDoorBlock.WATERLOGGED)) {
                             pending.level.scheduleTick(pending.pos, Fluids.WATER, Fluids.WATER.getTickDelay(pending.level));
                         }

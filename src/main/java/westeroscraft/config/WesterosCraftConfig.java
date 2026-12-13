@@ -2,6 +2,7 @@ package westeroscraft.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -104,65 +105,96 @@ public class WesterosCraftConfig {
         AutoRestoreConfig autoRestore = new AutoRestoreConfig();
     }
 
-    public static void load() {
+    /** False until a config has been applied, so a bad file at startup falls back to the defaults. */
+    private static boolean applied = false;
+
+    /**
+     * Load the config file and apply it. Safe to call again at runtime.
+     * A file that cannot be read or parsed is left untouched: the settings already in use are
+     * kept, or the defaults are used if nothing has been loaded yet.
+     *
+     * @return true if the file was loaded (or created)
+     */
+    public static boolean load() {
+        ConfigData data;
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
 
-            ConfigData data;
             if (Files.exists(CONFIG_FILE)) {
-                String json = Files.readString(CONFIG_FILE);
-                data = GSON.fromJson(json, ConfigData.class);
+                data = GSON.fromJson(Files.readString(CONFIG_FILE), ConfigData.class);
+                if (data == null) {
+                    throw new JsonParseException("file is empty");
+                }
                 save(data);
             } else {
                 data = new ConfigData();
                 Files.writeString(CONFIG_FILE, GSON.toJson(data));
                 LOGGER.info("Created default config file");
             }
-            disableIceMelt = data.disableIceMelt;
-            disableSnowMelt = data.disableSnowMelt;
-            snowLayerSurviveAny = data.snowLayerSurviveAny;
-            doPreventLeafDecay = data.doPreventLeafDecay;
-            disableCropGrowth = data.disableCropGrowth;
-            cropSurviveAny = data.cropSurviveAny;
-            disableBambooSpread = data.disableBambooSpread;
-            bambooSurviveAny = data.bambooSurviveAny;
-            disableCactusGrowth = data.disableCactusGrowth;
-            cactusSurviveAny = data.cactusSurviveAny;
-            disableFallingBlocks = data.disableFallingBlocks;
-            disableFarmStomping = data.disableFarmStomping;
-            disableHunger = data.disableHunger;
-            disablePlantGrowFade = data.disablePlantGrowFade;
-            blockHangingItemChanges = data.blockHangingItemChanges;
-            disableTNTExplode = data.disableTNTExplode;
-            disableNetherWartGrowFade = data.disableNetherWartGrowFade;
-            disableStemGrowFade = data.disableStemGrowFade;
-            disableSugarCaneGrowFade = data.disableSugarCaneGrowFade;
-            sugarCaneSurviveAny = data.sugarCaneSurviveAny;
-            disableVineGrowFade = data.disableVineGrowFade;
-            vineSurviveAny = data.vineSurviveAny;
-            disableDripstoneTransfer = data.disableDripstoneTransfer;
-            disableGrassSpread = data.disableGrassSpread;
-            disableFluidTicking = data.disableFluidTicking;
-            blockWitherSpawn = data.blockWitherSpawn;
-            disableMushroomGrowFade = data.disableMushroomGrowFade;
-            mushroomSurviveAny = data.mushroomSurviveAny;
-            disableSaplingGrowth = data.disableSaplingGrowth;
-            disableSweetBerryGrowth = data.disableSweetBerryGrowth;
-            disableCocoaGrowth = data.disableCocoaGrowth;
-            disableChorusGrowth = data.disableChorusGrowth;
-            disablePitcherCropGrowth = data.disablePitcherCropGrowth;
-            disableItemDrops = data.disableItemDrops;
-            forceAdventureMode = data.forceAdventureMode;
-            if (data.autoRestore != null) {
-                autoRestore = data.autoRestore;
+        } catch (IOException | JsonParseException e) {
+            LOGGER.error("Failed to load {}, using {}: {}", CONFIG_FILE,
+                applied ? "the settings already loaded" : "default settings", e.getMessage());
+            if (!applied) {
+                apply(new ConfigData());
             }
-            LOGGER.info("Loaded config: disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}",
-                disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode);
-            LOGGER.info("AutoRestore config: enabled={}, delaySeconds={}, permission={}",
-                autoRestore.enabled, autoRestore.delaySeconds, autoRestore.permission);
-        } catch (IOException e) {
-            LOGGER.error("Failed to load config", e);
+            return false;
         }
+        apply(data);
+        return true;
+    }
+
+    private static void apply(ConfigData data) {
+        disableIceMelt = data.disableIceMelt;
+        disableSnowMelt = data.disableSnowMelt;
+        snowLayerSurviveAny = data.snowLayerSurviveAny;
+        doPreventLeafDecay = data.doPreventLeafDecay;
+        disableCropGrowth = data.disableCropGrowth;
+        cropSurviveAny = data.cropSurviveAny;
+        disableBambooSpread = data.disableBambooSpread;
+        bambooSurviveAny = data.bambooSurviveAny;
+        disableCactusGrowth = data.disableCactusGrowth;
+        cactusSurviveAny = data.cactusSurviveAny;
+        disableFallingBlocks = data.disableFallingBlocks;
+        disableFarmStomping = data.disableFarmStomping;
+        disableHunger = data.disableHunger;
+        disablePlantGrowFade = data.disablePlantGrowFade;
+        blockHangingItemChanges = data.blockHangingItemChanges;
+        disableTNTExplode = data.disableTNTExplode;
+        disableNetherWartGrowFade = data.disableNetherWartGrowFade;
+        disableStemGrowFade = data.disableStemGrowFade;
+        disableSugarCaneGrowFade = data.disableSugarCaneGrowFade;
+        sugarCaneSurviveAny = data.sugarCaneSurviveAny;
+        disableVineGrowFade = data.disableVineGrowFade;
+        vineSurviveAny = data.vineSurviveAny;
+        disableDripstoneTransfer = data.disableDripstoneTransfer;
+        disableGrassSpread = data.disableGrassSpread;
+        disableFluidTicking = data.disableFluidTicking;
+        blockWitherSpawn = data.blockWitherSpawn;
+        disableMushroomGrowFade = data.disableMushroomGrowFade;
+        mushroomSurviveAny = data.mushroomSurviveAny;
+        disableSaplingGrowth = data.disableSaplingGrowth;
+        disableSweetBerryGrowth = data.disableSweetBerryGrowth;
+        disableCocoaGrowth = data.disableCocoaGrowth;
+        disableChorusGrowth = data.disableChorusGrowth;
+        disablePitcherCropGrowth = data.disablePitcherCropGrowth;
+        disableItemDrops = data.disableItemDrops;
+        forceAdventureMode = data.forceAdventureMode;
+        autoRestore = sanitize(data.autoRestore);
+        LOGGER.info("Loaded config: disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}",
+            disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode);
+        LOGGER.info("AutoRestore config: enabled={}, delaySeconds={}, permission={}",
+            autoRestore.enabled, autoRestore.delaySeconds, autoRestore.permission);
+        applied = true;
+    }
+
+    /** Replace anything explicitly set to null in the file with its default. */
+    private static AutoRestoreConfig sanitize(AutoRestoreConfig config) {
+        if (config == null) return new AutoRestoreConfig();
+        if (config.permission == null) config.permission = new AutoRestoreConfig().permission;
+        if (config.doors == null) config.doors = new ArrayList<>();
+        if (config.gates == null) config.gates = new ArrayList<>();
+        if (config.trapDoors == null) config.trapDoors = new ArrayList<>();
+        return config;
     }
 
     private static void save(ConfigData data) {

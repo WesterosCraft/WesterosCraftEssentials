@@ -2,6 +2,7 @@ package westeroscraft.restriction;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Root POJO for config/westeros-essentials/item-restrictions.json.
@@ -22,6 +24,11 @@ public class ItemRestrictionConfig {
 
     public List<ItemRestrictionRule> rules = new ArrayList<>();
 
+    /**
+     * Load the rules file, creating it if missing.
+     *
+     * @return the rules, or null if the file exists but cannot be read or parsed
+     */
     public static ItemRestrictionConfig load() {
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
@@ -31,13 +38,25 @@ public class ItemRestrictionConfig {
                 ItemRestrictionConfig config = GSON.fromJson(json, ItemRestrictionConfig.class);
                 if (config == null) config = new ItemRestrictionConfig();
                 if (config.rules == null) config.rules = new ArrayList<>();
+                config.removeNulls();
                 return config;
             } else {
                 return createDefault();
             }
-        } catch (IOException e) {
-            LOGGER.error("Failed to load item-restrictions.json", e);
-            return new ItemRestrictionConfig();
+        } catch (IOException | JsonParseException e) {
+            LOGGER.error("Failed to load item-restrictions.json: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** Gson reads a trailing comma in a list as a null entry, so drop those. */
+    private void removeNulls() {
+        rules.removeIf(Objects::isNull);
+        for (ItemRestrictionRule rule : rules) {
+            if (rule.items != null) rule.items.removeIf(Objects::isNull);
+            if (rule.blocks != null) rule.blocks.removeIf(Objects::isNull);
+            if (rule.container_menu_except != null) rule.container_menu_except.removeIf(Objects::isNull);
+            if (rule.modes != null) rule.modes.removeIf(Objects::isNull);
         }
     }
 

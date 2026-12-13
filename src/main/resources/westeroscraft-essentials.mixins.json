@@ -7,6 +7,7 @@
 		"ClientLevelMixin"
 	],
 	"mixins": [
+		"ArmorStandMixin",
 		"BambooBlockMixin",
 		"BambooSaplingBlockMixin",
 		"BlockAttachedEntityMixin",
@@ -15,9 +16,12 @@
 		"CocoaBlockMixin",
 		"CropBlockMixin",
 		"DoorBlockMixin",
+		"EntityInteractionMixin",
 		"FallingBlockMixin",
 		"FarmBlockMixin",
+		"FenceGateBlockAccessor",
 		"FenceGateBlockMixin",
+		"FlowingFluidMixin",
 		"FoodDataMixin",
 		"FrostedIceBlockMixin",
 		"GrowingPlantHeadBlockMixin",
@@ -25,6 +29,7 @@
 		"IceBlockMixin",
 		"ItemFrameMixin",
 		"ItemInteractionMixin",
+		"LavaFluidMixin",
 		"LeavesBlockMixin",
 		"LiquidBlockMixin",
 		"MangrovePropaguleBlockMixin",
@@ -43,6 +48,7 @@
 		"StemBlockMixin",
 		"SugarCaneBlockMixin",
 		"SweetBerryBushBlockMixin",
+		"TrapDoorBlockInvoker",
 		"TrapDoorBlockMixin",
 		"VineBlockMixin",
 		"WitherSkullBlockMixin"
