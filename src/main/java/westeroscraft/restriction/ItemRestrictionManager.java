@@ -79,7 +79,7 @@ public class ItemRestrictionManager {
             return new LoadResult(false, rules.size(), List.of());
         }
 
-        List<String> problems = new ArrayList<>();
+        List<String> problems = new ArrayList<>(config.unknownNames);
         List<CompiledRule> compiled = new ArrayList<>();
         for (int i = 0; i < config.rules.size(); i++) {
             CompiledRule rule = compile(config.rules.get(i), i + 1, problems);

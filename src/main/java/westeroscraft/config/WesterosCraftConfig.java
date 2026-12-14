@@ -2,7 +2,10 @@ package westeroscraft.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,7 +13,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class WesterosCraftConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("westeroscraft-essentials");
@@ -116,24 +121,40 @@ public class WesterosCraftConfig {
     /** False until a config has been applied, so a bad file at startup falls back to the defaults. */
     private static boolean applied = false;
 
+    private static volatile List<String> problems = List.of();
+
+    /** Mistakes found the last time the file was loaded. Everything else in the file still applies. */
+    public static List<String> getProblems() {
+        return problems;
+    }
+
     /**
      * Load the config file and apply it. Safe to call again at runtime.
      * A file that cannot be read or parsed is left untouched: the settings already in use are
      * kept, or the defaults are used if nothing has been loaded yet.
+     * Settings missing from the file are added to it. Names the mod doesn't know are reported and
+     * left in the file, so a misspelled setting can be found and corrected.
      *
      * @return true if the file was loaded (or created)
      */
     public static boolean load() {
         ConfigData data;
+        List<String> found = new ArrayList<>();
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
 
             if (Files.exists(CONFIG_FILE)) {
-                data = GSON.fromJson(Files.readString(CONFIG_FILE), ConfigData.class);
-                if (data == null) {
-                    throw new JsonParseException("file is empty");
+                JsonElement json = JsonParser.parseString(Files.readString(CONFIG_FILE));
+                if (!json.isJsonObject()) {
+                    throw new JsonParseException(json.isJsonNull() ? "file is empty" : "file is not a list of settings in { }");
                 }
-                save(data);
+                JsonObject file = json.getAsJsonObject();
+                JsonObject defaults = GSON.toJsonTree(new ConfigData()).getAsJsonObject();
+                JsonObject complete = withDefaults(file, defaults);
+                data = GSON.fromJson(check(complete, defaults, found), ConfigData.class);
+                if (!complete.equals(file)) {
+                    save(complete);
+                }
             } else {
                 data = new ConfigData();
                 Files.writeString(CONFIG_FILE, GSON.toJson(data));
@@ -145,10 +166,63 @@ public class WesterosCraftConfig {
             if (!applied) {
                 apply(new ConfigData());
             }
+            problems = List.of();
             return false;
         }
         apply(data);
+        problems = List.copyOf(found);
+        for (String problem : problems) {
+            LOGGER.warn("westeroscraft-essentials.json: {}", problem);
+        }
         return true;
+    }
+
+    /** The file's settings in the usual order, with missing ones added and unknown ones kept at the end. */
+    private static JsonObject withDefaults(JsonObject file, JsonObject defaults) {
+        JsonObject result = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : defaults.entrySet()) {
+            JsonElement value = file.get(entry.getKey());
+            if (value == null || value.isJsonNull()) {
+                value = entry.getValue();
+            } else if (value.isJsonObject() && entry.getValue().isJsonObject()) {
+                value = withDefaults(value.getAsJsonObject(), entry.getValue().getAsJsonObject());
+            }
+            result.add(entry.getKey(), value);
+        }
+        for (Map.Entry<String, JsonElement> entry : file.entrySet()) {
+            if (!defaults.has(entry.getKey())) result.add(entry.getKey(), entry.getValue());
+        }
+        return result;
+    }
+
+    /** Report mistakes, and return the settings with any unusable true/false value replaced by its default. */
+    private static JsonObject check(JsonObject complete, JsonObject defaults, List<String> problems) {
+        JsonObject defaultRestore = defaults.getAsJsonObject("autoRestore");
+        Map<String, String> inRestore = new LinkedHashMap<>();
+        defaultRestore.keySet().forEach(name -> inRestore.put(name, "inside autoRestore"));
+        ConfigCheck.findUnknown(complete, "", defaults.keySet(), inRestore, problems);
+
+        JsonObject usable = complete.deepCopy();
+        checkBooleans(usable, defaults, "", problems);
+        if (usable.get("autoRestore").isJsonObject()) {
+            Map<String, String> atTop = new LinkedHashMap<>();
+            defaults.keySet().forEach(name -> atTop.put(name, "outside autoRestore"));
+            JsonObject restore = usable.getAsJsonObject("autoRestore");
+            ConfigCheck.findUnknown(restore, " in autoRestore", defaultRestore.keySet(), atTop, problems);
+            checkBooleans(restore, defaultRestore, " in autoRestore", problems);
+        }
+        return usable;
+    }
+
+    private static void checkBooleans(JsonObject settings, JsonObject defaults, String where, List<String> problems) {
+        for (Map.Entry<String, JsonElement> entry : defaults.entrySet()) {
+            JsonElement value = settings.get(entry.getKey());
+            if (ConfigCheck.isBoolean(entry.getValue()) && !ConfigCheck.isBoolean(value)) {
+                problems.add("\"" + entry.getKey() + "\"" + where + " must be true or false, not " + value
+                    + ", so the default (" + entry.getValue() + ") is used");
+                settings.add(entry.getKey(), entry.getValue());
+            }
+        }
     }
 
     private static void apply(ConfigData data) {
@@ -213,11 +287,11 @@ public class WesterosCraftConfig {
         return config;
     }
 
-    private static void save(ConfigData data) {
+    private static void save(JsonObject data) {
         try {
             String json = GSON.toJson(data);
             Files.writeString(CONFIG_FILE, json);
-            LOGGER.info("Updated config file with current defaults");
+            LOGGER.info("Added missing settings to the config file");
         } catch (IOException e) {
             LOGGER.error("Failed to save config", e);
         }

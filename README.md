@@ -1,6 +1,10 @@
 # WesterosCraftEssentials
 
-WesterosCraftEssentials is a custom Fabric mod that handles various requirements for the [WesterosCraft](https://westeroscraft.com) server
+Server utilities for the [WesterosCraft](https://westeroscraft.com) creative server: it keeps the world from changing on its own (no melting, decay, growth or spreading), protects the build from guests, and adds personal time and weather. Minecraft 1.21.1, Fabric.
+
+- Download: [Modrinth](https://modrinth.com/mod/westeroscraftessentials)
+- Player guide: [westeroscraft.com/docs/modpack/westerosessentials](https://westeroscraft.com/docs/modpack/westerosessentials)
+- Agent and contributor notes: [AGENTS.md](AGENTS.md)
 
 
 What changed in each version is in the [changelog](CHANGELOG.md).
@@ -61,6 +65,12 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 | disableChorusGrowth       | true    | Prevents chorus flower growth                                              |
 | disablePitcherCropGrowth  | true    | Prevents pitcher crop growth                                               |
 | disableItemDrops          | true    | Deletes items that players drop, including on death without keepInventory  |
+
+### Mistakes in the config
+
+If a setting is misspelled or in the wrong place, it stays in the file and does nothing. The server log names it and suggests the right name at startup, and `/wce reload` shows the same message. A true/false setting with any other value uses its default and is reported too. The same check covers field names in `item-restrictions.json`.
+
+Settings missing from the file are added to it with their defaults. Names starting with `_` are never reported, so you can use them for notes.
 
 ### Random ticks
 

@@ -39,6 +39,8 @@ WesterosCraftEssentials is a Fabric mod for Minecraft 1.21.1 that provides serve
 3. Add assignment in `apply()` method
 4. Add it to the README table
 
+`ConfigCheck` reports names in either config file that aren't in `ConfigData`, `AutoRestoreConfig` or `ItemRestrictionRule`. If you rename or remove a setting, old configs will show a warning for the old name.
+
 **Mixin System**: All mixins are in `westeroscraft.mixin` package and registered in `westeroscraft-essentials.mixins.json`. Mixins inject into vanilla Minecraft classes to:
 - Cancel behaviors (e.g., ice melting, snow melting)
 - Override survival checks (e.g., allow snow on any surface)

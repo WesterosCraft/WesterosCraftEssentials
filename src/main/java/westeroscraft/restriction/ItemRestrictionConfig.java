@@ -2,15 +2,24 @@ package westeroscraft.restriction;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import westeroscraft.config.ConfigCheck;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -23,6 +32,9 @@ public class ItemRestrictionConfig {
     private static final Path CONFIG_PATH = Path.of("config/westeros-essentials/item-restrictions.json");
 
     public List<ItemRestrictionRule> rules = new ArrayList<>();
+
+    /** Names in the file that the mod doesn't know. */
+    public transient List<String> unknownNames = new ArrayList<>();
 
     /**
      * Load the rules file, creating it if missing.
@@ -39,6 +51,7 @@ public class ItemRestrictionConfig {
                 if (config == null) config = new ItemRestrictionConfig();
                 if (config.rules == null) config.rules = new ArrayList<>();
                 config.removeNulls();
+                config.unknownNames = findUnknownNames(JsonParser.parseString(json));
                 return config;
             } else {
                 return createDefault();
@@ -47,6 +60,25 @@ public class ItemRestrictionConfig {
             LOGGER.error("Failed to load item-restrictions.json: {}", e.getMessage());
             return null;
         }
+    }
+
+    private static List<String> findUnknownNames(JsonElement json) {
+        List<String> problems = new ArrayList<>();
+        if (!json.isJsonObject()) return problems;
+        JsonObject file = json.getAsJsonObject();
+        List<String> fields = Arrays.stream(ItemRestrictionRule.class.getFields()).map(Field::getName).toList();
+        Map<String, String> inRule = new HashMap<>();
+        fields.forEach(field -> inRule.put(field, "inside a rule"));
+        ConfigCheck.findUnknown(file, "", List.of("rules"), inRule, problems);
+
+        if (file.get("rules") instanceof JsonArray rules) {
+            int number = 0;
+            for (JsonElement rule : rules) {
+                if (!rule.isJsonObject()) continue;
+                ConfigCheck.findUnknown(rule.getAsJsonObject(), " in rule " + ++number, fields, Map.of(), problems);
+            }
+        }
+        return problems;
     }
 
     /** Gson reads a trailing comma in a list as a null entry, so drop those. */

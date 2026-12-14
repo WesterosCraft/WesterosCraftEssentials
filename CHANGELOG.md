@@ -2,6 +2,19 @@
 
 Entries for 1.4.9 and older were written later, from the Modrinth release notes and the git history. Some version numbers were skipped.
 
+## 1.4.15 (2026-12-13)
+
+### Added
+
+- Misspelled or misplaced settings are reported in the server log and by `/wce reload`, with the likely right name. This also covers field names in `item-restrictions.json`.
+- Names starting with `_` are never reported, so they can be used for notes.
+
+### Fixed
+
+- Settings the mod doesn't recognise are no longer deleted from the main config at startup.
+- The main config is only rewritten when a setting is missing from it, so comments in a complete file are kept.
+- A true/false setting with any other value now uses its default and is reported. Before, text such as `"yes"` counted as false.
+
 ## 1.4.14 (2026-12-13)
 
 ### Before you update

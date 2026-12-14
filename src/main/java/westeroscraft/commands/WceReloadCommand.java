@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import westeroscraft.config.WesterosCraftConfig;
 import westeroscraft.restriction.ItemRestrictionManager;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class WceReloadCommand {
@@ -20,9 +21,9 @@ public class WceReloadCommand {
                     .executes(context -> {
                         boolean configOk = WesterosCraftConfig.load();
                         ItemRestrictionManager.LoadResult rules = ItemRestrictionManager.reload();
-                        if (rules.loaded()) {
-                            showProblems(context.getSource(), rules.problems());
-                        }
+                        List<String> problems = new ArrayList<>(WesterosCraftConfig.getProblems());
+                        problems.addAll(rules.problems());
+                        showProblems(context.getSource(), problems);
                         if (configOk && rules.loaded()) {
                             context.getSource().sendSuccess(
                                 () -> Component.literal("[WCE] Config reloaded, " + rules.activeRules() + " item restriction rule(s) active."),
