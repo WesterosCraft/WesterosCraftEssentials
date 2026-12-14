@@ -68,6 +68,8 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 
 ### Mistakes in the config
 
+Capital letters in setting names don't matter, so `alldoors` works the same as `allDoors`.
+
 If a setting is misspelled or in the wrong place, it stays in the file and does nothing. The server log names it and suggests the right name at startup, and `/wce reload` shows the same message. A true/false setting with any other value uses its default and is reported too. The same check covers field names in `item-restrictions.json`.
 
 Settings missing from the file are added to it with their defaults. Names starting with `_` are never reported, so you can use them for notes.

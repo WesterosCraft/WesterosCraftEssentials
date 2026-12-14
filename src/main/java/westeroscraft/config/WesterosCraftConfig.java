@@ -132,7 +132,7 @@ public class WesterosCraftConfig {
      * Load the config file and apply it. Safe to call again at runtime.
      * A file that cannot be read or parsed is left untouched: the settings already in use are
      * kept, or the defaults are used if nothing has been loaded yet.
-     * Settings missing from the file are added to it. Names the mod doesn't know are reported and
+     * Settings missing from the file are added to it, and capital letters in their names don't matter. Names the mod doesn't know are reported and
      * left in the file, so a misspelled setting can be found and corrected.
      *
      * @return true if the file was loaded (or created)
@@ -178,7 +178,8 @@ public class WesterosCraftConfig {
     }
 
     /** The file's settings in the usual order, with missing ones added and unknown ones kept at the end. */
-    private static JsonObject withDefaults(JsonObject file, JsonObject defaults) {
+    private static JsonObject withDefaults(JsonObject original, JsonObject defaults) {
+        JsonObject file = ConfigCheck.ignoreCase(original, defaults.keySet());
         JsonObject result = new JsonObject();
         for (Map.Entry<String, JsonElement> entry : defaults.entrySet()) {
             JsonElement value = file.get(entry.getKey());

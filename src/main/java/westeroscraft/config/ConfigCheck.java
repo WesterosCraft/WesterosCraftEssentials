@@ -16,6 +16,28 @@ public class ConfigCheck {
     }
 
     /**
+     * Returns a copy with names that differ from a known one only in capital letters renamed to it,
+     * so "alldoors" works the same as "allDoors". If both are there, the exact one is used.
+     */
+    public static JsonObject ignoreCase(JsonObject object, Collection<String> known) {
+        JsonObject result = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
+            String name = entry.getKey();
+            String match = sameIgnoringCase(name, known);
+            boolean rename = match != null && !object.has(match) && !result.has(match);
+            result.add(rename ? match : name, entry.getValue());
+        }
+        return result;
+    }
+
+    private static String sameIgnoringCase(String name, Collection<String> known) {
+        for (String candidate : known) {
+            if (candidate.equalsIgnoreCase(name)) return candidate;
+        }
+        return null;
+    }
+
+    /**
      * Report every name in the object that isn't known.
      *
      * @param where   describes the object, for example " in autoRestore", or "" for the top of the file
@@ -26,6 +48,11 @@ public class ConfigCheck {
                                    Map<String, String> other, List<String> problems) {
         for (String name : object.keySet()) {
             if (known.contains(name) || isNote(name)) continue;
+            String match = sameIgnoringCase(name, known);
+            if (match != null) {
+                problems.add("\"" + name + "\"" + where + " is ignored, because \"" + match + "\" is also set");
+                continue;
+            }
             problems.add("\"" + name + "\"" + where + " is not recognised, so it does nothing" + suggest(name, known, other));
         }
     }

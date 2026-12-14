@@ -7,6 +7,7 @@ Entries for 1.4.9 and older were written later, from the Modrinth release notes 
 ### Added
 
 - Misspelled or misplaced settings are reported in the server log and by `/wce reload`, with the likely right name. This also covers field names in `item-restrictions.json`.
+- Capital letters in setting names no longer matter, in either config file. `alldoors` works the same as `allDoors`, and the main config is corrected to the usual spelling.
 - Names starting with `_` are never reported, so they can be used for notes.
 
 ### Fixed

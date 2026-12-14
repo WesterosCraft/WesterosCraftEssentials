@@ -46,12 +46,12 @@ public class ItemRestrictionConfig {
             Files.createDirectories(CONFIG_PATH.getParent());
 
             if (Files.exists(CONFIG_PATH)) {
-                String json = Files.readString(CONFIG_PATH);
+                JsonElement json = ignoreCase(JsonParser.parseString(Files.readString(CONFIG_PATH)));
                 ItemRestrictionConfig config = GSON.fromJson(json, ItemRestrictionConfig.class);
                 if (config == null) config = new ItemRestrictionConfig();
                 if (config.rules == null) config.rules = new ArrayList<>();
                 config.removeNulls();
-                config.unknownNames = findUnknownNames(JsonParser.parseString(json));
+                config.unknownNames = findUnknownNames(json);
                 return config;
             } else {
                 return createDefault();
@@ -62,11 +62,29 @@ public class ItemRestrictionConfig {
         }
     }
 
+    private static List<String> ruleFields() {
+        return Arrays.stream(ItemRestrictionRule.class.getFields()).map(Field::getName).toList();
+    }
+
+    /** Capital letters in names don't matter. */
+    private static JsonElement ignoreCase(JsonElement json) {
+        if (!json.isJsonObject()) return json;
+        JsonObject file = ConfigCheck.ignoreCase(json.getAsJsonObject(), List.of("rules"));
+        if (file.get("rules") instanceof JsonArray rules) {
+            JsonArray fixed = new JsonArray();
+            for (JsonElement rule : rules) {
+                fixed.add(rule.isJsonObject() ? ConfigCheck.ignoreCase(rule.getAsJsonObject(), ruleFields()) : rule);
+            }
+            file.add("rules", fixed);
+        }
+        return file;
+    }
+
     private static List<String> findUnknownNames(JsonElement json) {
         List<String> problems = new ArrayList<>();
         if (!json.isJsonObject()) return problems;
         JsonObject file = json.getAsJsonObject();
-        List<String> fields = Arrays.stream(ItemRestrictionRule.class.getFields()).map(Field::getName).toList();
+        List<String> fields = ruleFields();
         Map<String, String> inRule = new HashMap<>();
         fields.forEach(field -> inRule.put(field, "inside a rule"));
         ConfigCheck.findUnknown(file, "", List.of("rules"), inRule, problems);
