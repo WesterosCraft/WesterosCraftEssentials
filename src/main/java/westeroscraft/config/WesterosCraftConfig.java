@@ -53,6 +53,7 @@ public class WesterosCraftConfig {
     public static AutoRestoreConfig autoRestore = new AutoRestoreConfig();
     public static boolean disableItemDrops = true;
     public static boolean forceAdventureMode = true;
+    public static boolean protectFromAdventurePlayers = true;
 
     public static class AutoRestoreConfig {
         public boolean enabled = true;
@@ -82,6 +83,7 @@ public class WesterosCraftConfig {
         boolean mushroomSurviveAny = true;
         boolean disableItemDrops = true;
         boolean forceAdventureMode = true;
+        boolean protectFromAdventurePlayers = true;
         boolean disableCactusGrowth = true;
         boolean cactusSurviveAny = true;
         boolean disableFallingBlocks = true;
@@ -179,11 +181,16 @@ public class WesterosCraftConfig {
         disablePitcherCropGrowth = data.disablePitcherCropGrowth;
         disableItemDrops = data.disableItemDrops;
         forceAdventureMode = data.forceAdventureMode;
+        protectFromAdventurePlayers = data.protectFromAdventurePlayers;
         autoRestore = sanitize(data.autoRestore);
-        LOGGER.info("Loaded config: disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}",
-            disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode);
+        LOGGER.info("Loaded config: disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}, protectFromAdventurePlayers={}",
+            disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode, protectFromAdventurePlayers);
         LOGGER.info("AutoRestore config: enabled={}, delaySeconds={}, permission={}",
             autoRestore.enabled, autoRestore.delaySeconds, autoRestore.permission);
+        if (autoRestore.enabled && !autoRestore.allDoors && !autoRestore.allGates && !autoRestore.allTrapDoors
+                && autoRestore.doors.isEmpty() && autoRestore.gates.isEmpty() && autoRestore.trapDoors.isEmpty()) {
+            LOGGER.warn("autoRestore is enabled but no blocks are selected, so it does nothing. Set allDoors, allGates or allTrapDoors to true, or list block IDs.");
+        }
         applied = true;
     }
 

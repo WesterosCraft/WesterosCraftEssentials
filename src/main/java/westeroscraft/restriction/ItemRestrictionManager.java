@@ -5,16 +5,20 @@ import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.user.User;
 import net.luckperms.api.query.QueryOptions;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import westeroscraft.LuckPermsIntegration;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -22,316 +26,297 @@ import java.util.regex.PatternSyntaxException;
 /**
  * Core manager for item and block interaction restrictions.
  *
- * Config is loaded from config/westeros-essentials/item-restrictions.json and indexed at startup (and on reload).
- * On each player interaction the lookup is O(1) per item/block ID.
+ * Rules are loaded from config/westeros-essentials/item-restrictions.json once the server has started
+ * (so every mod's items exist and can be checked) and again on reload. The first rule in the file that
+ * matches and applies to the player is the one used.
  *
  * LuckPerms is a soft dependency — if absent, only wildcard ("*") denied_groups rules apply.
  */
 public class ItemRestrictionManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("westeroscraft-essentials");
-    private static final List<String> ALL_MODES = List.of("use", "interact", "attack");
 
-    // Lazily resolved — QueryOptions.nonContextual() calls LuckPermsProvider.get(),
-    // which throws if invoked before LuckPerms is loaded.
-    private static QueryOptions getNonContextual() {
-        return QueryOptions.nonContextual();
-    }
-
-    /** Items/blocks whose IDs begin with "!" are treated as regex patterns. */
-    private static final String PATTERN_PREFIX = "!";
-
+    public static final String MODE_USE = "use";
+    public static final String MODE_INTERACT = "interact";
+    public static final String MODE_ATTACK = "attack";
+    private static final String MODE_RIGHT_CLICK = "right_click";
     private static final String MODE_ALL = "all";
 
-    private record PatternEntry(Pattern pattern, ItemRestrictionRule rule) {}
+    /** Holders are exempt from every rule. With ".&lt;rule name&gt;" appended, from that rule only. */
+    public static final String BYPASS_PERMISSION = "wcessentials.restrictions.bypass";
 
-    /**
-     * A container_menu rule plus its precompiled exception matchers. A clicked block matching
-     * any exact ID or pattern is exempt from the rule (e.g. chests allowed, everything else blocked).
-     */
-    private record ContainerMenuEntry(ItemRestrictionRule rule, Set<String> exceptExact, List<Pattern> exceptPatterns) {
-        boolean isExcepted(String blockId) {
-            if (exceptExact.contains(blockId)) return true;
-            for (Pattern p : exceptPatterns) {
-                if (p.matcher(blockId).matches()) return true;
+    /** IDs that begin with "!" are treated as regex patterns. */
+    private static final String PATTERN_PREFIX = "!";
+    private static final String EVERYONE = "*";
+
+    /** Matches registry IDs against a list of exact IDs and regex patterns. */
+    private record IdMatcher(Set<String> exact, List<Pattern> patterns) {
+        boolean matches(String id) {
+            if (exact.contains(id)) return true;
+            for (Pattern pattern : patterns) {
+                if (pattern.matcher(id).matches()) return true;
             }
             return false;
         }
     }
 
-    /**
-     * Immutable snapshot of all lookup tables. Held in a single volatile field so that
-     * a reload swaps all tables atomically.
-     */
-    private record IndexSnapshot(
-        // Item restrictions — keyed by mode then item ID
-        Map<String, Map<String, List<ItemRestrictionRule>>> exact,
-        Map<String, List<PatternEntry>> patterns,
-        // Block restrictions — keyed by block ID (interact-mode only)
-        Map<String, List<ItemRestrictionRule>> blockExact,
-        List<PatternEntry> blockPatterns,
-        // container_menu rules — fire whenever the clicked block has a MenuProvider
-        List<ContainerMenuEntry> containerMenuRules
-    ) {}
+    private record CompiledRule(ItemRestrictionRule rule, String bypassPermission, Set<String> modes,
+                                IdMatcher items, IdMatcher blocks, IdMatcher containerMenuExcept) {}
 
-    private static volatile IndexSnapshot index = new IndexSnapshot(
-        new HashMap<>(), new HashMap<>(), new HashMap<>(), new ArrayList<>(), new ArrayList<>()
-    );
+    /** Result of a reload. Problems are things an admin should fix; the rest of the file still applies. */
+    public record LoadResult(boolean loaded, int activeRules, List<String> problems) {}
 
-    public static void initialize() {
-        loadAndIndex("loaded");
-        LOGGER.info("ItemRestrictionManager initialized");
-    }
+    // Immutable list in a volatile field so a reload swaps all rules atomically
+    private static volatile List<CompiledRule> rules = List.of();
 
     /**
-     * Reload the rules from disk. If the file is invalid the rules already in use are kept.
-     *
-     * @return true if the rules were reloaded
+     * Load the rules from disk and report any mistakes in them.
+     * If the file is invalid the rules already in use are kept.
      */
-    public static boolean reload() {
-        return loadAndIndex("reloaded");
-    }
-
-    private static boolean loadAndIndex(String verb) {
+    public static LoadResult reload() {
         ItemRestrictionConfig config = ItemRestrictionConfig.load();
         if (config == null) {
-            LOGGER.error("Item restriction rules were not {}; the rules already in use are unchanged", verb);
-            return false;
+            LOGGER.error("item-restrictions.json is invalid; the {} rule(s) already in use are unchanged", rules.size());
+            return new LoadResult(false, rules.size(), List.of());
         }
 
-        Map<String, Map<String, List<ItemRestrictionRule>>> newExact = new HashMap<>();
-        Map<String, List<PatternEntry>> newPatterns = new HashMap<>();
-        for (String mode : ALL_MODES) {
-            newExact.put(mode, new HashMap<>());
-            newPatterns.put(mode, new ArrayList<>());
+        List<String> problems = new ArrayList<>();
+        List<CompiledRule> compiled = new ArrayList<>();
+        for (int i = 0; i < config.rules.size(); i++) {
+            CompiledRule rule = compile(config.rules.get(i), i + 1, problems);
+            if (rule != null) compiled.add(rule);
         }
 
-        Map<String, List<ItemRestrictionRule>> newBlockExact = new HashMap<>();
-        List<PatternEntry> newBlockPatterns = new ArrayList<>();
-        List<ContainerMenuEntry> newContainerMenuRules = new ArrayList<>();
+        rules = List.copyOf(compiled);
+        for (String problem : problems) {
+            LOGGER.warn("item-restrictions.json: {}", problem);
+        }
+        LOGGER.info("Item restrictions loaded: {} active rule(s), {} problem(s)", compiled.size(), problems.size());
+        return new LoadResult(true, compiled.size(), List.copyOf(problems));
+    }
 
-        for (ItemRestrictionRule rule : config.rules) {
-            boolean hasItems = rule.items != null && !rule.items.isEmpty();
-            boolean hasBlocks = rule.blocks != null && !rule.blocks.isEmpty();
-            if (!hasItems && !hasBlocks && !rule.container_menu) {
-                LOGGER.warn("Item restriction rule has no items, blocks, or container_menu defined, skipping.");
+    // ---- compiling and checking rules ----
+
+    /** Returns the rule ready for matching, or null if it is inactive or unusable. */
+    private static CompiledRule compile(ItemRestrictionRule rule, int number, List<String> problems) {
+        boolean named = rule.name != null && !rule.name.isBlank();
+        String label = named ? "rule " + number + " (" + rule.name + ")" : "rule " + number;
+
+        boolean hasItems = !isEmpty(rule.items);
+        boolean hasBlocks = !isEmpty(rule.blocks);
+        if (!hasItems && !hasBlocks && !rule.container_menu) {
+            problems.add(label + " skipped: it has no items, blocks or container_menu");
+            return null;
+        }
+        if (rule.denied_groups == null && rule.denied_permissions == null) {
+            problems.add(label + " skipped: add denied_groups or denied_permissions (use \"*\" in denied_groups to deny everyone)");
+            return null;
+        }
+
+        Set<String> modes = compileModes(rule.modes, label, problems);
+        if (modes.isEmpty()) {
+            problems.add(label + " skipped: it has no valid modes");
+            return null;
+        }
+        if ((hasBlocks || rule.container_menu) && !modes.contains(MODE_INTERACT)) {
+            problems.add(label + ": blocks and container_menu need the \"interact\" mode, so they do nothing here");
+        }
+
+        IdMatcher items = compileIds(rule.items, label, "items", problems, BuiltInRegistries.ITEM);
+        IdMatcher blocks = compileIds(rule.blocks, label, "blocks", problems, BuiltInRegistries.BLOCK);
+        IdMatcher except = compileIds(rule.container_menu_except, label, "container_menu_except", problems,
+            BuiltInRegistries.BLOCK, BuiltInRegistries.ENTITY_TYPE);
+        checkLuckPerms(rule, label, problems);
+
+        // Denying nobody is how a rule is switched off, so it isn't a mistake
+        if (isEmpty(rule.denied_groups) && isEmpty(rule.denied_permissions)) return null;
+
+        String bypass = named
+            ? BYPASS_PERMISSION + "." + rule.name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]+", "-")
+            : null;
+        return new CompiledRule(rule, bypass, modes, items, blocks, except);
+    }
+
+    private static Set<String> compileModes(List<String> modes, String label, List<String> problems) {
+        Set<String> result = new HashSet<>();
+        for (String mode : isEmpty(modes) ? List.of(MODE_ALL) : modes) {
+            switch (mode.trim().toLowerCase(Locale.ROOT)) {
+                case MODE_USE -> result.add(MODE_USE);
+                case MODE_INTERACT -> result.add(MODE_INTERACT);
+                case MODE_ATTACK -> result.add(MODE_ATTACK);
+                case MODE_RIGHT_CLICK -> result.addAll(List.of(MODE_USE, MODE_INTERACT));
+                case MODE_ALL -> result.addAll(List.of(MODE_USE, MODE_INTERACT, MODE_ATTACK));
+                default -> problems.add(label + ": unknown mode \"" + mode
+                    + "\" (expected use, interact, right_click, attack or all)");
+            }
+        }
+        return result;
+    }
+
+    private static IdMatcher compileIds(List<String> ids, String label, String field, List<String> problems,
+                                        Registry<?>... registries) {
+        Set<String> exact = new HashSet<>();
+        List<Pattern> patterns = new ArrayList<>();
+        for (String id : ids == null ? List.<String>of() : ids) {
+            if (id.startsWith(PATTERN_PREFIX)) {
+                try {
+                    Pattern pattern = Pattern.compile(id.substring(PATTERN_PREFIX.length()));
+                    patterns.add(pattern);
+                    if (!matchesAny(pattern, registries)) {
+                        problems.add(label + ": \"" + id + "\" in " + field + " matches nothing");
+                    }
+                } catch (PatternSyntaxException e) {
+                    problems.add(label + ": \"" + id + "\" in " + field + " is not a valid pattern: " + e.getDescription());
+                }
                 continue;
             }
-
-            List<String> modes = expandModes(rule.modes);
-
-            // --- item rules ---
-            if (hasItems) {
-                for (String item : rule.items) {
-                    if (item.startsWith(PATTERN_PREFIX)) {
-                        String regex = item.substring(PATTERN_PREFIX.length());
-                        Pattern compiled;
-                        try {
-                            compiled = Pattern.compile(regex);
-                        } catch (PatternSyntaxException e) {
-                            LOGGER.warn("Invalid item pattern '{}' in item-restrictions.json, skipping: {}", item, e.getMessage());
-                            continue;
-                        }
-                        PatternEntry entry = new PatternEntry(compiled, rule);
-                        for (String mode : modes) {
-                            List<PatternEntry> list = newPatterns.get(mode);
-                            if (list != null) list.add(entry);
-                        }
-                    } else {
-                        for (String mode : modes) {
-                            Map<String, List<ItemRestrictionRule>> itemMap = newExact.get(mode);
-                            if (itemMap != null) {
-                                itemMap.computeIfAbsent(item, k -> new ArrayList<>()).add(rule);
-                            }
-                        }
-                    }
-                }
+            // Like vanilla commands, a missing namespace means "minecraft:"
+            ResourceLocation location = ResourceLocation.tryParse(id.trim());
+            if (location == null || !isRegistered(location, registries)) {
+                problems.add(label + ": \"" + id + "\" in " + field + " does not exist" + hint(location, field));
             }
+            if (location != null) exact.add(location.toString());
+        }
+        return new IdMatcher(exact, patterns);
+    }
 
-            // --- block rules (interact-mode only) ---
-            if (hasBlocks && modes.contains("interact")) {
-                for (String block : rule.blocks) {
-                    if (block.startsWith(PATTERN_PREFIX)) {
-                        String regex = block.substring(PATTERN_PREFIX.length());
-                        Pattern compiled;
-                        try {
-                            compiled = Pattern.compile(regex);
-                        } catch (PatternSyntaxException e) {
-                            LOGGER.warn("Invalid block pattern '{}' in item-restrictions.json, skipping: {}", block, e.getMessage());
-                            continue;
-                        }
-                        newBlockPatterns.add(new PatternEntry(compiled, rule));
-                    } else {
-                        newBlockExact.computeIfAbsent(block, k -> new ArrayList<>()).add(rule);
-                    }
-                }
-            }
+    private static boolean isRegistered(ResourceLocation id, Registry<?>... registries) {
+        for (Registry<?> registry : registries) {
+            if (registry.containsKey(id)) return true;
+        }
+        return false;
+    }
 
-            // --- container_menu rules ---
-            if (rule.container_menu && modes.contains("interact")) {
-                Set<String> exceptExact = new HashSet<>();
-                List<Pattern> exceptPatterns = new ArrayList<>();
-                if (rule.container_menu_except != null) {
-                    for (String block : rule.container_menu_except) {
-                        if (block.startsWith(PATTERN_PREFIX)) {
-                            String regex = block.substring(PATTERN_PREFIX.length());
-                            try {
-                                exceptPatterns.add(Pattern.compile(regex));
-                            } catch (PatternSyntaxException e) {
-                                LOGGER.warn("Invalid container_menu_except pattern '{}' in item-restrictions.json, skipping: {}", block, e.getMessage());
-                            }
-                        } else {
-                            exceptExact.add(block);
-                        }
-                    }
-                }
-                newContainerMenuRules.add(new ContainerMenuEntry(rule, exceptExact, exceptPatterns));
+    private static boolean matchesAny(Pattern pattern, Registry<?>... registries) {
+        for (Registry<?> registry : registries) {
+            for (ResourceLocation id : registry.keySet()) {
+                if (pattern.matcher(id.toString()).matches()) return true;
             }
         }
-
-        index = new IndexSnapshot(newExact, newPatterns, newBlockExact, newBlockPatterns, newContainerMenuRules);
-        LOGGER.info("ItemRestrictionManager {} ({} rule(s))", verb, config.rules.size());
-        return true;
+        return false;
     }
 
-    private static List<String> expandModes(List<String> modes) {
-        if (modes == null || modes.isEmpty() || modes.contains(MODE_ALL)) return ALL_MODES;
-        return modes;
+    private static String hint(ResourceLocation id, String field) {
+        if (id == null) return "";
+        if (field.equals("items") && BuiltInRegistries.BLOCK.containsKey(id)) return " (it is a block without an item)";
+        if (field.equals("blocks") && BuiltInRegistries.ITEM.containsKey(id)) return " (it is an item, not a block)";
+        return "";
     }
 
-    /**
-     * Check if a player is restricted from using the given item in the given mode.
-     * Sends the denial message to the player and returns true if the action should be cancelled.
-     */
-    public static boolean checkAndDeny(ServerPlayer player, String itemId, String mode) {
-        ItemRestrictionRule matched = findMatchingRule(player, itemId, mode);
-        if (matched == null) return false;
-        String msg = matched.message != null ? matched.message : "You cannot use this item.";
-        player.sendSystemMessage(Component.literal(msg));
-        return true;
-    }
+    private static void checkLuckPerms(ItemRestrictionRule rule, String label, List<String> problems) {
+        List<String> groups = new ArrayList<>();
+        if (rule.denied_groups != null) groups.addAll(rule.denied_groups);
+        if (rule.allowed_groups != null) groups.addAll(rule.allowed_groups);
+        groups.removeIf(group -> group.equals(EVERYONE));
 
-    /**
-     * Check if a player is restricted without sending any message.
-     * Used for hotbar/cursor checks where sending a message on every tick would be spammy.
-     */
-    public static boolean isRestricted(ServerPlayer player, String itemId, String mode) {
-        return findMatchingRule(player, itemId, mode) != null;
-    }
-
-    /**
-     * Check if a player is restricted from right-clicking a block.
-     * Evaluates both explicit block ID rules and container_menu rules.
-     * Sends the denial message and returns true if the interaction should be cancelled.
-     *
-     * @param blockId  registry ID of the block being clicked (e.g. "minecraft:chest")
-     * @param hasMenu  true if the block has a container MenuProvider (would open a GUI)
-     */
-    public static boolean checkAndDenyBlock(ServerPlayer player, String blockId, boolean hasMenu) {
-        ItemRestrictionRule matched = findMatchingBlockRule(player, blockId, hasMenu);
-        if (matched == null) return false;
-        String msg = matched.message != null ? matched.message : "You cannot interact with this block.";
-        player.sendSystemMessage(Component.literal(msg));
-        return true;
-    }
-
-    /**
-     * Returns the first rule that restricts this player from using this item in this mode,
-     * or null if no restriction applies.
-     */
-    private static ItemRestrictionRule findMatchingRule(ServerPlayer player, String itemId, String mode) {
-        // Capture snapshot once so both tables come from the same reload generation.
-        IndexSnapshot snap = index;
-
-        // --- exact match ---
-        Map<String, List<ItemRestrictionRule>> itemMap = snap.exact().get(mode);
-        if (itemMap != null) {
-            List<ItemRestrictionRule> rules = itemMap.get(itemId);
-            if (rules != null) {
-                for (ItemRestrictionRule rule : rules) {
-                    if (isRuleApplied(player, rule)) return rule;
+        if (!FabricLoader.getInstance().isModLoaded("luckperms")) {
+            if (!groups.isEmpty() || !isEmpty(rule.denied_permissions) || !isEmpty(rule.allowed_permissions)) {
+                problems.add(label + ": LuckPerms is not installed, so its groups and permissions are ignored");
+            }
+            return;
+        }
+        try {
+            LuckPerms luckPerms = LuckPermsProvider.get();
+            for (String group : groups) {
+                if (luckPerms.getGroupManager().getGroup(group) == null) {
+                    problems.add(label + ": LuckPerms has no group \"" + group + "\"");
                 }
             }
+        } catch (IllegalStateException e) {
+            LOGGER.warn("LuckPerms is not ready, so the groups in {} were not checked", label);
         }
+    }
 
-        // --- pattern match ---
-        List<PatternEntry> patterns = snap.patterns().get(mode);
-        if (patterns != null) {
-            for (PatternEntry entry : patterns) {
-                if (entry.pattern().matcher(itemId).matches() && isRuleApplied(player, entry.rule())) {
-                    return entry.rule();
-                }
+    private static boolean isEmpty(List<String> list) {
+        return list == null || list.isEmpty();
+    }
+
+    // ---- checks used by the mixins ----
+
+    /** True if the player may not use this item in this mode. Does not tell the player. */
+    public static boolean isItemDenied(ServerPlayer player, ItemStack stack, String mode) {
+        return findItemRule(player, stack, mode) != null;
+    }
+
+    /** Like {@link #isItemDenied}, but also tells the player why. */
+    public static boolean checkAndDenyItem(ServerPlayer player, ItemStack stack, String mode) {
+        return deny(player, findItemRule(player, stack, mode));
+    }
+
+    /** Checks the "blocks" lists for a right-clicked block, and tells the player if denied. */
+    public static boolean checkAndDenyBlock(ServerPlayer player, String blockId) {
+        for (CompiledRule rule : rules) {
+            if (rule.modes().contains(MODE_INTERACT) && rule.blocks().matches(blockId) && appliesTo(player, rule)) {
+                return deny(player, rule);
             }
         }
+        return false;
+    }
 
+    /** Checks container_menu rules for a block or entity about to open a menu, and tells the player if denied. */
+    public static boolean checkAndDenyMenu(ServerPlayer player, String targetId) {
+        for (CompiledRule rule : rules) {
+            if (rule.rule().container_menu && rule.modes().contains(MODE_INTERACT)
+                    && !rule.containerMenuExcept().matches(targetId) && appliesTo(player, rule)) {
+                return deny(player, rule);
+            }
+        }
+        return false;
+    }
+
+    private static CompiledRule findItemRule(ServerPlayer player, ItemStack stack, String mode) {
+        if (stack.isEmpty()) return null;
+        String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        for (CompiledRule rule : rules) {
+            if (rule.modes().contains(mode) && rule.items().matches(itemId) && appliesTo(player, rule)) {
+                return rule;
+            }
+        }
         return null;
     }
 
-    /**
-     * Returns the first block restriction rule that applies to this player and block,
-     * or null if no restriction applies.
-     */
-    private static ItemRestrictionRule findMatchingBlockRule(ServerPlayer player, String blockId, boolean hasMenu) {
-        IndexSnapshot snap = index;
-
-        // --- container_menu rules (fired when block opens a GUI) ---
-        if (hasMenu) {
-            for (ContainerMenuEntry entry : snap.containerMenuRules()) {
-                if (entry.isExcepted(blockId)) continue;
-                if (isRuleApplied(player, entry.rule())) return entry.rule();
-            }
-        }
-
-        // --- exact block ID match ---
-        List<ItemRestrictionRule> rules = snap.blockExact().get(blockId);
-        if (rules != null) {
-            for (ItemRestrictionRule rule : rules) {
-                if (isRuleApplied(player, rule)) return rule;
-            }
-        }
-
-        // --- block pattern match ---
-        for (PatternEntry entry : snap.blockPatterns()) {
-            if (entry.pattern().matcher(blockId).matches() && isRuleApplied(player, entry.rule())) {
-                return entry.rule();
-            }
-        }
-
-        return null;
+    private static boolean deny(ServerPlayer player, CompiledRule rule) {
+        if (rule == null) return false;
+        String message = rule.rule().message != null ? rule.rule().message : "You cannot do that.";
+        // true = above the hotbar, so repeated clicks don't fill the chat
+        player.displayClientMessage(Component.literal(message), true);
+        // The client already assumed the click worked and may have used up the item
+        player.containerMenu.sendAllDataToRemote();
+        return true;
     }
 
-    /**
-     * Evaluate whether a rule restricts this player.
-     * allowed_groups always takes precedence over denied_groups.
-     */
-    private static boolean isRuleApplied(ServerPlayer player, ItemRestrictionRule rule) {
-        // Exemption check first — allowed_groups always win
-        if (rule.allowed_groups != null && !rule.allowed_groups.isEmpty() && isInAnyGroup(player, rule.allowed_groups)) {
-            return false;
-        }
-        if (rule.denied_groups == null || rule.denied_groups.isEmpty()) {
-            return false;
-        }
+    /** Whether a rule restricts this player. Being allowed always wins over being denied. */
+    private static boolean appliesTo(ServerPlayer player, CompiledRule compiled) {
+        ItemRestrictionRule rule = compiled.rule();
+        if (LuckPermsIntegration.hasPermissionStrict(player, BYPASS_PERMISSION)) return false;
+        if (compiled.bypassPermission() != null
+                && LuckPermsIntegration.hasPermissionStrict(player, compiled.bypassPermission())) return false;
+        if (isInAnyGroup(player, rule.allowed_groups) || hasAnyPermission(player, rule.allowed_permissions)) return false;
+
         // Wildcard — deny everyone regardless of LuckPerms
-        if (rule.denied_groups.contains("*")) {
-            return true;
+        if (rule.denied_groups != null && rule.denied_groups.contains(EVERYONE)) return true;
+        return isInAnyGroup(player, rule.denied_groups) || hasAnyPermission(player, rule.denied_permissions);
+    }
+
+    private static boolean hasAnyPermission(ServerPlayer player, List<String> permissions) {
+        if (isEmpty(permissions)) return false;
+        for (String permission : permissions) {
+            if (LuckPermsIntegration.hasPermissionStrict(player, permission)) return true;
         }
-        // Group-specific deny — requires LuckPerms
-        return isInAnyGroup(player, rule.denied_groups);
+        return false;
     }
 
     /**
-     * Returns true if the player belongs to any of the named LuckPerms groups
+     * Returns true if the player belongs to any of the named LuckPerms groups, directly or inherited
      * (checked non-contextually so world/server context does not interfere).
      * Returns false if LuckPerms is not installed or the player's data is not cached.
      */
     private static boolean isInAnyGroup(ServerPlayer player, List<String> groups) {
-        if (groups == null || groups.isEmpty()) return false;
+        if (isEmpty(groups)) return false;
         if (!FabricLoader.getInstance().isModLoaded("luckperms")) return false;
         try {
-            LuckPerms lp = LuckPermsProvider.get();
-            User user = lp.getUserManager().getUser(player.getUUID());
+            User user = LuckPermsProvider.get().getUserManager().getUser(player.getUUID());
             if (user == null) return false;
-            return user.getInheritedGroups(getNonContextual())
+            return user.getInheritedGroups(QueryOptions.nonContextual())
                     .stream()
                     .anyMatch(g -> groups.contains(g.getName()));
         } catch (Exception e) {

@@ -7,7 +7,11 @@ import net.minecraft.network.chat.Component;
 import westeroscraft.config.WesterosCraftConfig;
 import westeroscraft.restriction.ItemRestrictionManager;
 
+import java.util.List;
+
 public class WceReloadCommand {
+    private static final int MAX_PROBLEMS_SHOWN = 8;
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
             Commands.literal("wce")
@@ -15,10 +19,13 @@ public class WceReloadCommand {
                 .then(Commands.literal("reload")
                     .executes(context -> {
                         boolean configOk = WesterosCraftConfig.load();
-                        boolean rulesOk = ItemRestrictionManager.reload();
-                        if (configOk && rulesOk) {
+                        ItemRestrictionManager.LoadResult rules = ItemRestrictionManager.reload();
+                        if (rules.loaded()) {
+                            showProblems(context.getSource(), rules.problems());
+                        }
+                        if (configOk && rules.loaded()) {
                             context.getSource().sendSuccess(
-                                () -> Component.literal("[WCE] Config and item restriction rules reloaded."),
+                                () -> Component.literal("[WCE] Config reloaded, " + rules.activeRules() + " item restriction rule(s) active."),
                                 true
                             );
                             return 1;
@@ -27,7 +34,7 @@ public class WceReloadCommand {
                             context.getSource().sendFailure(Component.literal(
                                 "[WCE] westeroscraft-essentials.json is invalid, kept the previous settings. See the server log."));
                         }
-                        if (!rulesOk) {
+                        if (!rules.loaded()) {
                             context.getSource().sendFailure(Component.literal(
                                 "[WCE] item-restrictions.json is invalid, kept the previous rules. See the server log."));
                         }
@@ -35,5 +42,14 @@ public class WceReloadCommand {
                     })
                 )
         );
+    }
+
+    private static void showProblems(CommandSourceStack source, List<String> problems) {
+        for (String problem : problems.subList(0, Math.min(problems.size(), MAX_PROBLEMS_SHOWN))) {
+            source.sendFailure(Component.literal("[WCE] " + problem));
+        }
+        if (problems.size() > MAX_PROBLEMS_SHOWN) {
+            source.sendFailure(Component.literal("[WCE] " + (problems.size() - MAX_PROBLEMS_SHOWN) + " more problem(s) are in the server log."));
+        }
     }
 }

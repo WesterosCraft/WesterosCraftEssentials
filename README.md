@@ -30,6 +30,7 @@ A large array of mixins to prevent randomTick events:
 | disableMushroomGrowFade   | true    | Prevents mushroom growth                                                   |
 | mushroomSurviveAny        | true    | Allows mushrooms to be placed in places ordinarily not allowed             |
 | forceAdventureMode        | true    | Enforces adventure mode on dimension changes                               |
+| protectFromAdventurePlayers | true | Stops adventure-mode players taking armor from armor stands, hurting mobs, breaking vehicles, leads and end crystals, trampling turtle eggs, or breaking and placing blocks with `can_break`/`can_place_on` items |
 | disableCactusGrowth       | true    | Prevents Cactus growth                                                     |
 | cactusSurviveAny          | true    | Allows cactus to be placed in places ordinarily not allowed                |
 | disableFallingBlocks      | true    | Prevents blocks such as sand and gravel from experiencing gravity          |
@@ -54,13 +55,24 @@ A large array of mixins to prevent randomTick events:
 
 ## Item Restrictions
 
-Item restrictions allow server admins to prevent specific groups of players from using items. Rules are defined in `config/westeros-essentials/item-restrictions.json`, which is created automatically on first run with an inactive example rule.
+Item restrictions allow server admins to prevent specific players from using items, right-clicking blocks or opening containers. Rules are defined in `config/westeros-essentials/item-restrictions.json`, which is created automatically on first run with two inactive example rules.
 
 Restrictions are checked server-side only. The file can be reloaded at runtime without a server restart using `/wce reload` or `/reload`. If the file is invalid, the rules already in use are kept and the problem is written to the server log.
 
+Mistakes in a valid file, such as an item ID or LuckPerms group that doesn't exist, are listed in the server log at startup and shown to whoever runs `/wce reload`. Everything else in the file still applies.
+
 ### LuckPerms integration
 
-Group membership is resolved via LuckPerms. LuckPerms is an optional dependency — if it is not installed, only rules with `denied_groups: ["*"]` (wildcard) take effect; group-specific rules are silently skipped.
+Group membership is resolved via LuckPerms. LuckPerms is an optional dependency — if it is not installed, only rules with `denied_groups: ["*"]` (wildcard) take effect, and the others are reported in the log.
+
+A player also counts as being in every group their own group inherits. If builders inherit `default`, then `denied_groups: ["default"]` denies builders too, unless `builder` is in `allowed_groups`.
+
+| Permission | Effect |
+|---|---|
+| `wcessentials.restrictions.bypass` | Exempt from every rule |
+| `wcessentials.restrictions.bypass.<name>` | Exempt from the rule with that `name` (lower case, with spaces written as `-`) |
+
+Rules can also use any permission you choose, with `denied_permissions` and `allowed_permissions`. Unlike groups, permissions follow LuckPerms contexts such as `world`.
 
 ### Config format
 
@@ -68,8 +80,9 @@ Group membership is resolved via LuckPerms. LuckPerms is an optional dependency 
 {
   "rules": [
     {
+      "name": "fire",
       "items": ["minecraft:flint_and_steel", "minecraft:lava_bucket"],
-      "modes": ["use", "interact"],
+      "modes": ["right_click"],
       "denied_groups": ["default"],
       "allowed_groups": ["moderator", "admin"],
       "message": "You don't have permission to use this item."
@@ -82,11 +95,19 @@ Group membership is resolved via LuckPerms. LuckPerms is an optional dependency 
 
 | Field | Required | Description |
 |---|---|---|
-| `items` | Yes | List of namespaced item IDs the rule applies to (e.g. `"minecraft:tnt"`) |
-| `modes` | Yes | Which interactions to block — see table below |
-| `denied_groups` | Yes | LuckPerms group names that are blocked. Use `"*"` to deny all players |
-| `allowed_groups` | No | LuckPerms group names that are **exempt**. Always checked first — overrides `denied_groups` |
-| `message` | No | Message sent to the player on denial. Defaults to `"You cannot use this item."` |
+| `name` | No | Short name used in the log and in the bypass permission |
+| `items` | One of these three | Item IDs the rule applies to (e.g. `"minecraft:tnt"`) |
+| `blocks` | One of these three | Block IDs that can't be right-clicked (e.g. `"minecraft:lever"`). Placing something against the block while sneaking still works |
+| `container_menu` | One of these three | `true` stops menus opening from any block (chest, furnace, ender chest, crafting table) or container entity (chest minecart, chest boat) |
+| `container_menu_except` | No | Block or entity IDs that `container_menu` leaves alone |
+| `modes` | No | Which interactions to block, see the table below. Defaults to `all`. `blocks` and `container_menu` need `interact` |
+| `denied_groups` | This or `denied_permissions` | LuckPerms group names that are blocked. Use `"*"` to deny all players, or `[]` to switch the rule off |
+| `denied_permissions` | This or `denied_groups` | LuckPerms permissions whose holders are blocked |
+| `allowed_groups` | No | LuckPerms group names that are **exempt**. Always wins over the denied lists |
+| `allowed_permissions` | No | LuckPerms permissions whose holders are **exempt**. Always wins over the denied lists |
+| `message` | No | Shown above the hotbar on denial. Defaults to `"You cannot use this item."` |
+
+IDs without a namespace mean `minecraft:`. An ID that starts with `!` is a regular expression that must match the whole ID, so `"!minecraft:.*_boat"` covers every boat but not rafts.
 
 ### Modes
 
@@ -94,14 +115,19 @@ Group membership is resolved via LuckPerms. LuckPerms is an optional dependency 
 |---|---|
 | `use` | Right-clicking with the item in air or on an entity |
 | `interact` | Right-clicking a block while holding the item |
+| `right_click` | Both `use` and `interact` |
 | `attack` | Left-clicking an entity while holding the item |
-| `all` | All three modes above |
+| `all` | Everything above |
 
-Multiple modes can be combined in the list, e.g. `["use", "interact"]`.
+Multiple modes can be combined in the list, e.g. `["use", "attack"]`.
+
+Use `right_click` for buckets, boats and spawn eggs: Minecraft counts placing them as `use` in some cases, so `interact` alone doesn't stop them.
+
+Only the item's own action is blocked. A player holding a denied item can still open doors, press buttons and mount horses.
 
 ### Multiple rules
 
-Multiple rules can target the same item. The **first matching rule** that applies to the player is used — subsequent rules for the same item are not evaluated.
+Multiple rules can target the same item. The **first matching rule** in the file that applies to the player is used — subsequent rules for the same item are not evaluated.
 
 ```json
 {

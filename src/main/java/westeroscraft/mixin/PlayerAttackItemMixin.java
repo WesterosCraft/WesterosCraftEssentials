@@ -1,6 +1,5 @@
 package westeroscraft.mixin;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -22,9 +21,7 @@ public abstract class PlayerAttackItemMixin {
     private void wce$checkAttack(Entity target, CallbackInfo ci) {
         ServerPlayer player = (ServerPlayer) (Object) this;
         ItemStack stack = player.getMainHandItem();
-        if (stack.isEmpty()) return;
-        String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        if (ItemRestrictionManager.checkAndDeny(player, itemId, "attack")) {
+        if (ItemRestrictionManager.checkAndDenyItem(player, stack, ItemRestrictionManager.MODE_ATTACK)) {
             ci.cancel();
         }
     }

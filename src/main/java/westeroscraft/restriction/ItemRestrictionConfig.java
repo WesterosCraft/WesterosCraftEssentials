@@ -57,24 +57,29 @@ public class ItemRestrictionConfig {
             if (rule.blocks != null) rule.blocks.removeIf(Objects::isNull);
             if (rule.container_menu_except != null) rule.container_menu_except.removeIf(Objects::isNull);
             if (rule.modes != null) rule.modes.removeIf(Objects::isNull);
+            if (rule.denied_groups != null) rule.denied_groups.removeIf(Objects::isNull);
+            if (rule.denied_permissions != null) rule.denied_permissions.removeIf(Objects::isNull);
+            if (rule.allowed_groups != null) rule.allowed_groups.removeIf(Objects::isNull);
+            if (rule.allowed_permissions != null) rule.allowed_permissions.removeIf(Objects::isNull);
         }
     }
 
     private static ItemRestrictionConfig createDefault() {
         ItemRestrictionConfig config = new ItemRestrictionConfig();
 
-        // Example: block specific items. Inactive until items are added.
+        // Example: block specific items. Set denied_groups to activate (e.g. ["default"]).
         ItemRestrictionRule itemExample = new ItemRestrictionRule();
-        itemExample.items = new ArrayList<>();   // empty — inactive until items are added
-        itemExample.modes = new ArrayList<>(List.of("use", "interact"));
-        itemExample.denied_groups = new ArrayList<>(List.of("default"));
-        itemExample.allowed_groups = new ArrayList<>(List.of("moderator", "admin"));
+        itemExample.name = "example-items";
+        itemExample.items = new ArrayList<>(List.of("minecraft:flint_and_steel", "minecraft:lava_bucket"));
+        itemExample.modes = new ArrayList<>(List.of("right_click"));
+        itemExample.denied_groups = new ArrayList<>();  // empty — inactive until groups are added
         itemExample.message = "You don't have permission to use this item.";
         config.rules.add(itemExample);
 
         // Example: block guests from opening any container (chest, furnace, barrel, etc.)
         // EXCEPT chests, which stay openable. Set denied_groups to activate (e.g. ["default"]).
         ItemRestrictionRule containerExample = new ItemRestrictionRule();
+        containerExample.name = "example-containers";
         containerExample.container_menu = true;
         containerExample.container_menu_except = new ArrayList<>(List.of("minecraft:chest", "minecraft:trapped_chest", "minecraft:ender_chest"));
         containerExample.modes = new ArrayList<>(List.of("interact"));

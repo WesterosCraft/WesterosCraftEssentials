@@ -21,7 +21,8 @@ public class WesterosCraftEssentials implements ModInitializer {
 	public void onInitialize() {
 		WesterosCraftConfig.load();
 
-		ItemRestrictionManager.initialize();
+		// Once every mod has registered its items and LuckPerms has loaded its groups, so rules can be checked
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> ItemRestrictionManager.reload());
 
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
 			if (success) ItemRestrictionManager.reload();

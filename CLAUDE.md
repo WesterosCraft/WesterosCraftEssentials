@@ -84,6 +84,17 @@ The `restore/AutoRestoreManager.java` handles automatic restoration of doors, tr
 
 Use `allDoors`/`allGates`/`allTrapDoors` to apply to all blocks of that type, or specify individual block IDs in the lists.
 
+## Item Restrictions
+
+`restriction/ItemRestrictionManager.java` loads `config/westeros-essentials/item-restrictions.json` when the server has started, checks every ID, mode and group in it, and answers the checks made by the mixins. The rule fields are documented in `ItemRestrictionRule` and the README.
+
+- `ItemInteractionMixin` covers right-clicks in air and on blocks, and only blocks the item's own action
+- `EntityInteractionMixin` and `ArmorStandMixin` cover right-clicks on entities
+- `PlayerAttackItemMixin` and `BlockAttachedEntityMixin` cover the `attack` mode
+- `MenuGuard` records what is being clicked, so `MenuOpenMixin` can enforce `container_menu` when the menu would open
+
+`adventure/AdventureProtection.java` is separate from the rules. With `protectFromAdventurePlayers` on, it limits every adventure-mode player, through `EntityProtectionMixin`, `TurtleEggBlockMixin`, `AdventureItemMixin`, `ArmorStandMixin` and `EntityInteractionMixin`.
+
 ## Key Dependencies
 
 - Fabric Loader 0.18.4+

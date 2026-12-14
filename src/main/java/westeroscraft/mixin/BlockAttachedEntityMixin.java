@@ -1,12 +1,12 @@
 package westeroscraft.mixin;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.decoration.Painting;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
@@ -50,8 +50,7 @@ public abstract class BlockAttachedEntityMixin extends Entity {
         Entity attacker = src.getEntity();
         if (!(attacker instanceof ServerPlayer player)) return;
 
-        String paintingId = BuiltInRegistries.ITEM.getKey(Items.PAINTING).toString();
-        if (ItemRestrictionManager.checkAndDeny(player, paintingId, "attack")) {
+        if (ItemRestrictionManager.checkAndDenyItem(player, new ItemStack(Items.PAINTING), ItemRestrictionManager.MODE_ATTACK)) {
             cir.setReturnValue(Boolean.FALSE);
         }
     }
