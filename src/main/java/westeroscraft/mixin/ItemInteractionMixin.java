@@ -10,12 +10,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -28,6 +32,10 @@ import westeroscraft.restriction.MenuGuard;
  */
 @Mixin(ServerPlayerGameMode.class)
 public class ItemInteractionMixin {
+
+    /** Set when the current click ignored a denied item and carried on as if empty-handed. */
+    @Unique
+    private boolean wce$skippedItem;
 
     /**
      * Right-click in air — "use" mode.
@@ -55,7 +63,24 @@ public class ItemInteractionMixin {
         if (!skipsBlock && ItemRestrictionManager.checkAndDenyBlock(player, blockId)) {
             return InteractionResult.FAIL;
         }
-        return MenuGuard.whileClicking(player, blockId, () -> original.call(player, level, stack, hand, hitResult));
+        BlockState before = level.getBlockState(hitResult.getBlockPos());
+        AbstractContainerMenu menuBefore = player.containerMenu;
+        wce$skippedItem = false;
+        InteractionResult result = MenuGuard.whileClicking(player, blockId, () -> original.call(player, level, stack, hand, hitResult));
+        if (wce$skippedItem && result.consumesAction()) {
+            boolean blockReacted = level.getBlockState(hitResult.getBlockPos()) != before
+                || player.containerMenu != menuBefore
+                || before.getMenuProvider(level, hitResult.getBlockPos()) != null
+                || before.getBlock() instanceof BellBlock || before.getBlock() instanceof BedBlock;
+            if (blockReacted) {
+                // The client may have assumed the item was used up
+                player.containerMenu.sendAllDataToRemote();
+            } else {
+                // Some blocks, like an empty flower pot, accept an empty-handed click but do nothing
+                ItemRestrictionManager.checkAndDenyItem(player, stack, ItemRestrictionManager.MODE_INTERACT);
+            }
+        }
+        return result;
     }
 
     /**
@@ -69,6 +94,7 @@ public class ItemInteractionMixin {
                                                                Operation<ItemInteractionResult> original) {
         if (player instanceof ServerPlayer serverPlayer
                 && ItemRestrictionManager.isItemDenied(serverPlayer, stack, ItemRestrictionManager.MODE_INTERACT)) {
+            wce$skippedItem = true;
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         return original.call(state, stack, level, player, hand, hitResult);
