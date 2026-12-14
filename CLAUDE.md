@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+What the mod is for, its docs and links, and the working rules are in AGENTS.md, which is shared with other agents. Read it first.
+
+@AGENTS.md
+
 ## Build Commands
 
 ```bash
