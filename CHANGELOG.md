@@ -2,6 +2,14 @@
 
 Entries for 1.4.9 and older were written later, from the Modrinth release notes and the git history. Some version numbers were skipped.
 
+## 1.4.16+mc1.21.1 (2026-12-13)
+
+### Changed
+
+- Version numbers now end with the Minecraft version, like `1.4.16+mc1.21.1`.
+- The license is now Apache 2.0. Versions up to 1.4.15 were published in this repository under CC0 1.0.
+- The log message for an updated config file now also mentions corrected names.
+
 ## 1.4.15 (2026-12-13)
 
 ### Added

@@ -292,7 +292,7 @@ public class WesterosCraftConfig {
         try {
             String json = GSON.toJson(data);
             Files.writeString(CONFIG_FILE, json);
-            LOGGER.info("Added missing settings to the config file");
+            LOGGER.info("Updated the config file with missing settings or corrected names");
         } catch (IOException e) {
             LOGGER.error("Failed to save config", e);
         }

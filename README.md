@@ -218,3 +218,7 @@ Multiple rules can target the same item. The **first matching rule** in the file
   ]
 }
 ```
+
+## License
+
+[Apache License 2.0](LICENSE)

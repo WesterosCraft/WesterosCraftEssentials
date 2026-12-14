@@ -53,5 +53,9 @@ There is no GitHub wiki for this repo.
   before pushing.
 - Bump the version on every change, dependency bumps included. Never reuse a
   released version. Add an entry to `CHANGELOG.md` with each bump.
+- Versions are semantic, with the Minecraft version on the end, like
+  `1.4.16+mc1.21.1`. Major: breaks worlds or configs. Minor: new features,
+  blocks or settings. Patch: fixes, dependency bumps, license or metadata.
+  Beta or release is set by the Modrinth channel, never in the number.
 - Test on the local dev server before any release.
 - When you add a config option, add it to the README table too.
