@@ -3,10 +3,12 @@
 WesterosCraftEssentials is a custom Fabric mod that handles various requirements for the [WesterosCraft](https://westeroscraft.com) server
 
 
-## Features
-A /ptime command to allow players to set their own time without affecting the server's time
+What changed in each version is in the [changelog](CHANGELOG.md).
 
-A /pweather command to allow players to set their own weather without affecting the server's weather
+## Features
+A `/ptime` command to allow players to set their own time without affecting the server's time, see [Personal time and weather](#personal-time-and-weather)
+
+A `/pweather` command to allow players to set their own weather without affecting the server's weather
 
 A /hat command to wear the held item (permission level 2, or the LuckPerms permission `westeroscraft.hat`)
 
@@ -16,7 +18,7 @@ Adventure mode for guests, see [Adventure mode](#adventure-mode)
 
 `/wce reload` (permission level 2) reloads the main config and the item restriction rules without a restart. If a file is invalid, the settings already in use are kept. Turning off the bamboo, crop, leaf, nether wart, plant or fluid growth options this way only takes full effect after a restart.
 
-A large array of mixins to prevent randomTick events:
+A large array of mixins to keep the world from changing. Each has a setting in `config/westeros-essentials/westeroscraft-essentials.json`, which is created on first run:
 
 | Config                    | Default | Notes                                                                      |
 |---------------------------|---------|----------------------------------------------------------------------------|
@@ -56,6 +58,19 @@ A large array of mixins to prevent randomTick events:
 | disableChorusGrowth       | true    | Prevents chorus flower growth                                              |
 | disablePitcherCropGrowth  | true    | Prevents pitcher crop growth                                               |
 | disableItemDrops          | true    | Deletes items that players drop, including on death without keepInventory  |
+
+## Personal time and weather
+
+These commands run on the player's own client, so the mod has to be installed there. They need no permission.
+
+| Command | Effect |
+|---|---|
+| `/ptime set <time>` | Sets your time to `sunrise`, `day`, `morning`, `noon`, `afternoon`, `sunset`, `night`, `midnight` or a number of ticks |
+| `/ptime setrelative ahead <time>` | Moves your time forward |
+| `/ptime setrelative behind <time>` | Moves your time back |
+| `/ptime reset` | Goes back to the server's time |
+| `/pweather <weather>` | Sets your weather to `clear`, `rain` or `thunder` |
+| `/pweather reset` | Goes back to the server's weather |
 
 ## Auto-restore
 

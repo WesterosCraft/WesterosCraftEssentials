@@ -32,8 +32,9 @@ How it works, in short (details in `CLAUDE.md` and `README.md`):
 
 Read these before changing behaviour:
 
-- `README.md` in this repo: every config option, auto-restore, adventure mode
-  and item restriction rules.
+- `README.md` in this repo: commands, every config option, auto-restore,
+  adventure mode and item restriction rules.
+- `CHANGELOG.md` in this repo: what changed in each version.
 - Player and server-owner page on WesterosCraft:
   https://westeroscraft.com/docs/modpack/westerosessentials
   (it gives the config path as `config/westeroscraft-essentials.json`; the
@@ -51,6 +52,6 @@ There is no GitHub wiki for this repo.
   github.com/WesterosCraft/WesterosCraftEssentials (`origin`). Ask Jacob
   before pushing.
 - Bump the version on every change, dependency bumps included. Never reuse a
-  released version.
+  released version. Add an entry to `CHANGELOG.md` with each bump.
 - Test on the local dev server before any release.
 - When you add a config option, add it to the README table too.
