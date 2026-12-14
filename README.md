@@ -22,7 +22,7 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 
 | Config                    | Default | Notes                                                                      |
 |---------------------------|---------|----------------------------------------------------------------------------|
-| disableIceMelt            | true    | Disables ice melting                                                       |
+| disableIceMelt            | true    | Disables ice melting, including the ice made by Frost Walker boots         |
 | disableSnowMelt           | true    | Disables snow melt                                                         |
 | snowLayerSurviveAny       | true    | Allows snow layers to be placed in places ordinarily not allowed           |
 | doPreventLeafDecay        | true    | Prevents leaf decay                                                        |
@@ -30,8 +30,8 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 | cropSurviveAny            | true    | Allows crops to be placed in places ordinarily not allowed                 |
 | disableBambooSpread       | true    | Prevents bamboo spread                                                     |
 | bambooSurviveAny          | true    | Allows bamboo to be placed in places ordinarily not allowed                |
-| disableGrassSpread        | true    | Prevents grass spread                                                      |
-| disableFluidTicking       | true    | Prevents water and lava from spreading                                      |
+| disableGrassSpread        | true    | Prevents grass and mycelium from spreading, or dying when covered          |
+| disableFluidTicking       | true    | Prevents water and lava from spreading, and lava from starting fires       |
 | blockWitherSpawn          | true    | Prevents wither spawning                                                   |
 | disableMushroomGrowFade   | true    | Prevents mushroom growth                                                   |
 | mushroomSurviveAny        | true    | Allows mushrooms to be placed in places ordinarily not allowed             |
@@ -40,11 +40,11 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 | disableCactusGrowth       | true    | Prevents Cactus growth                                                     |
 | cactusSurviveAny          | true    | Allows cactus to be placed in places ordinarily not allowed                |
 | disableFallingBlocks      | true    | Prevents blocks such as sand and gravel from experiencing gravity          |
-| disableFarmStomping       | true    | Prevents jumping on crops causing the farmland to dry                      |
+| disableFarmStomping       | true    | Stops farmland turning back into dirt, from trampling or drying out        |
 | disableHunger             | true    | Disables hunger                                                            |
-| disablePlantGrowFade      | true    | Prevents plant growth                                                      |
+| disablePlantGrowFade      | true    | Prevents kelp, cave vines, weeping vines and twisting vines from growing   |
 | blockHangingItemChanges   | true    | Only creative players can break paintings, or break or change item frames   |
-| disableTNTExplode         | true    | Disables TNT explosions                                                    |
+| disableTNTExplode         | true    | Disables TNT explosions. TNT that is lit still disappears                  |
 | disableNetherWartGrowFade | true    | Prevents nether wart growth                                                |
 | disableStemGrowFade       | true    | Prevents stem growth                                                       |
 | disableSugarCaneGrowFade  | true    | Prevents sugar cane growth                                                 |
@@ -58,6 +58,13 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 | disableChorusGrowth       | true    | Prevents chorus flower growth                                              |
 | disablePitcherCropGrowth  | true    | Prevents pitcher crop growth                                               |
 | disableItemDrops          | true    | Deletes items that players drop, including on death without keepInventory  |
+
+### What these settings don't stop
+
+There is no setting for these vanilla changes:
+
+- Copper oxidizing, water freezing, snow building up, amethyst growing, wet farmland drying and turtle eggs hatching. Setting the game rule `randomTickSpeed` to 0 in a world stops them all, along with most of the plant growth above.
+- Coral dying out of water, and frogspawn and sniffer eggs hatching. `randomTickSpeed` doesn't affect these.
 
 ## Personal time and weather
 
