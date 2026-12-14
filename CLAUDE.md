@@ -29,10 +29,11 @@ WesterosCraftEssentials is a Fabric mod for Minecraft 1.21.1 that provides serve
 
 **Entry Point**: `WesterosCraftEssentials.java` - Implements `ModInitializer`, loads config on initialization.
 
-**Configuration System**: `config/WesterosCraftConfig.java` - JSON-based config stored at `config/westeros-essentials/westeroscraft-essentials.json`. Static fields are loaded from JSON at startup. To add a new config option:
+**Configuration System**: `config/WesterosCraftConfig.java` - JSON-based config stored at `config/westeros-essentials/westeroscraft-essentials.json`. Static fields are loaded from JSON at startup and on `/wce reload`. To add a new config option:
 1. Add static field to `WesterosCraftConfig`
 2. Add corresponding field to inner `ConfigData` class
 3. Add assignment in `apply()` method
+4. Add it to the README table
 
 **Mixin System**: All mixins are in `westeroscraft.mixin` package and registered in `westeroscraft-essentials.mixins.json`. Mixins inject into vanilla Minecraft classes to:
 - Cancel behaviors (e.g., ice melting, snow melting)
@@ -48,10 +49,7 @@ Pattern for adding new block behavior modifications:
 Optional permission system integration via `LuckPermsIntegration.java`. LuckPerms must be installed separately on the server.
 
 ```java
-// Check permission (returns true if LuckPerms not installed - fail-open)
-LuckPermsIntegration.hasPermission(serverPlayer, "westeroscraft.somepermission");
-
-// Check permission (returns false if LuckPerms not installed - fail-closed)
+// Check permission (returns false if LuckPerms is not installed - fail-closed)
 LuckPermsIntegration.hasPermissionStrict(serverPlayer, "westeroscraft.somepermission");
 ```
 

@@ -11,8 +11,8 @@ import westeroscraft.adventure.AdventureProtection;
 
 /**
  * Stops adventure-mode players hurting mobs or breaking vehicles, armor stands, leads and end
- * crystals, directly or with a projectile. Every vanilla entity checks this before taking damage.
- * Fighting other players is unaffected.
+ * crystals, directly or with a projectile. They all check this
+ * before taking damage. Fighting other players is unaffected.
  */
 @Mixin(Entity.class)
 public abstract class EntityProtectionMixin {

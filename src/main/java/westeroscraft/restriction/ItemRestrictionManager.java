@@ -318,7 +318,7 @@ public class ItemRestrictionManager {
             if (user == null) return false;
             return user.getInheritedGroups(QueryOptions.nonContextual())
                     .stream()
-                    .anyMatch(g -> groups.contains(g.getName()));
+                    .anyMatch(g -> groups.stream().anyMatch(g.getName()::equalsIgnoreCase));
         } catch (Exception e) {
             LOGGER.warn("LuckPerms group check failed for {}: {}", player.getGameProfile().getName(), e.getMessage());
             return false;

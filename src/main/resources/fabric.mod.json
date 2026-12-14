@@ -3,7 +3,7 @@
   "id": "westeroscraftessentials",
   "version": "${version}",
   "name": "WesterosCraft Essentials",
-  "description": "WesterosCraftCore is a custom Fabric mod that handles various requirements for the WesterosCraft server",
+  "description": "WesterosCraftEssentials is a custom Fabric mod that handles various requirements for the WesterosCraft server",
   "authors": ["geeberry", "mikeprimm", "earlofberkeley"],
   "contact": {
     "homepage": "https://westeroscraft.com/",

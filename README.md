@@ -8,7 +8,11 @@ A /ptime command to allow players to set their own time without affecting the se
 
 A /pweather command to allow players to set their own weather without affecting the server's weather
 
-A registry that tracks the opening and closing of doors, gates and trapdoors. When a guest opens or closes a door, after some time, it is reset to it's original condition
+A /hat command to wear the held item (permission level 2, or the LuckPerms permission `westeroscraft.hat`)
+
+Doors, gates and trapdoors that reset themselves after a guest opens or closes them, see [Auto-restore](#auto-restore)
+
+Adventure mode for guests, see [Adventure mode](#adventure-mode)
 
 `/wce reload` (permission level 2) reloads the main config and the item restriction rules without a restart. If a file is invalid, the settings already in use are kept. Turning off the bamboo, crop, leaf, nether wart, plant or fluid growth options this way only takes full effect after a restart.
 
@@ -25,20 +29,20 @@ A large array of mixins to prevent randomTick events:
 | disableBambooSpread       | true    | Prevents bamboo spread                                                     |
 | bambooSurviveAny          | true    | Allows bamboo to be placed in places ordinarily not allowed                |
 | disableGrassSpread        | true    | Prevents grass spread                                                      |
-| disableFluidTicking       | true    | Prevents water and lava to spread normally                                 |
+| disableFluidTicking       | true    | Prevents water and lava from spreading                                      |
 | blockWitherSpawn          | true    | Prevents wither spawning                                                   |
 | disableMushroomGrowFade   | true    | Prevents mushroom growth                                                   |
 | mushroomSurviveAny        | true    | Allows mushrooms to be placed in places ordinarily not allowed             |
-| forceAdventureMode        | true    | Enforces adventure mode on dimension changes                               |
-| protectFromAdventurePlayers | true | Stops adventure-mode players taking armor from armor stands, hurting mobs, breaking vehicles, leads and end crystals, trampling turtle eggs, or breaking and placing blocks with `can_break`/`can_place_on` items |
+| forceAdventureMode        | true    | Puts guests in adventure mode, see [Adventure mode](#adventure-mode)       |
+| protectFromAdventurePlayers | true  | Stops adventure-mode players changing the world, see [Adventure mode](#adventure-mode) |
 | disableCactusGrowth       | true    | Prevents Cactus growth                                                     |
 | cactusSurviveAny          | true    | Allows cactus to be placed in places ordinarily not allowed                |
 | disableFallingBlocks      | true    | Prevents blocks such as sand and gravel from experiencing gravity          |
 | disableFarmStomping       | true    | Prevents jumping on crops causing the farmland to dry                      |
 | disableHunger             | true    | Disables hunger                                                            |
 | disablePlantGrowFade      | true    | Prevents plant growth                                                      |
-| blockHangingItemChanges   | true    | Prevents hanging items such as paintings and item frames from being broken |
-| disableTNTExplode         | true    | Disables TNT explosions,                                                   |
+| blockHangingItemChanges   | true    | Only creative players can break paintings, or break or change item frames   |
+| disableTNTExplode         | true    | Disables TNT explosions                                                    |
 | disableNetherWartGrowFade | true    | Prevents nether wart growth                                                |
 | disableStemGrowFade       | true    | Prevents stem growth                                                       |
 | disableSugarCaneGrowFade  | true    | Prevents sugar cane growth                                                 |
@@ -53,13 +57,40 @@ A large array of mixins to prevent randomTick events:
 | disablePitcherCropGrowth  | true    | Prevents pitcher crop growth                                               |
 | disableItemDrops          | true    | Deletes items that players drop, including on death without keepInventory  |
 
+## Auto-restore
+
+When a player with the LuckPerms permission `wcessentials.autorestore` opens or closes a door, gate or trapdoor, it goes back to its original state after a delay. Changes made in creative mode are permanent. It does nothing without LuckPerms.
+
+No blocks are selected by default, so it has no effect until you choose some under `autoRestore` in `config/westeros-essentials/westeroscraft-essentials.json`:
+
+| Field | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Turns the feature on |
+| `delaySeconds` | `30` | Seconds before a block is reset. Using it again restarts the delay |
+| `permission` | `wcessentials.autorestore` | Permission whose holders' changes are reset |
+| `allDoors`, `allGates`, `allTrapDoors` | `false` | Applies to every block of that type |
+| `doors`, `gates`, `trapDoors` | `[]` | Block IDs to apply to, if not all of them |
+
+## Adventure mode
+
+With `forceAdventureMode` on, players with the LuckPerms permission `wcessentials.forceadventuremode` are put in adventure mode when they join. When they change dimension, they are put back in adventure mode if they are in creative.
+
+With `protectFromAdventurePlayers` on, players in adventure mode can't:
+
+- take or swap armor on armor stands
+- hurt mobs, or break armor stands, vehicles, leads and end crystals, including with projectiles
+- trample turtle eggs, on foot or while riding
+- break or place blocks using items with `can_break` or `can_place_on` data
+
+This applies to everyone in adventure mode, including staff, and doesn't need LuckPerms. Riding and fighting other players still work.
+
 ## Item Restrictions
 
 Item restrictions allow server admins to prevent specific players from using items, right-clicking blocks or opening containers. Rules are defined in `config/westeros-essentials/item-restrictions.json`, which is created automatically on first run with two inactive example rules.
 
 Restrictions are checked server-side only. The file can be reloaded at runtime without a server restart using `/wce reload` or `/reload`. If the file is invalid, the rules already in use are kept and the problem is written to the server log.
 
-Mistakes in a valid file, such as an item ID or LuckPerms group that doesn't exist, are listed in the server log at startup and shown to whoever runs `/wce reload`. Everything else in the file still applies.
+Mistakes in a valid file, such as an item ID or LuckPerms group that doesn't exist, are written to the server log whenever the file is loaded, and shown to whoever runs `/wce reload`. Everything else in the file still applies.
 
 ### LuckPerms integration
 
@@ -70,9 +101,9 @@ A player also counts as being in every group their own group inherits. If builde
 | Permission | Effect |
 |---|---|
 | `wcessentials.restrictions.bypass` | Exempt from every rule |
-| `wcessentials.restrictions.bypass.<name>` | Exempt from the rule with that `name` (lower case, with spaces written as `-`) |
+| `wcessentials.restrictions.bypass.<name>` | Exempt from the rule with that `name` (lower case, with anything other than letters, digits, `_` and `-` written as `-`) |
 
-Rules can also use any permission you choose, with `denied_permissions` and `allowed_permissions`. Unlike groups, permissions follow LuckPerms contexts such as `world`.
+Rules can also use any permission you choose, with `denied_permissions` and `allowed_permissions`. Unlike groups, permissions follow LuckPerms contexts such as `world`. Anyone with the `*` permission also has the bypass permission.
 
 ### Config format
 
@@ -101,7 +132,7 @@ Rules can also use any permission you choose, with `denied_permissions` and `all
 | `container_menu` | One of these three | `true` stops menus opening from any block (chest, furnace, ender chest, crafting table) or container entity (chest minecart, chest boat) |
 | `container_menu_except` | No | Block or entity IDs that `container_menu` leaves alone |
 | `modes` | No | Which interactions to block, see the table below. Defaults to `all`. `blocks` and `container_menu` need `interact` |
-| `denied_groups` | This or `denied_permissions` | LuckPerms group names that are blocked. Use `"*"` to deny all players, or `[]` to switch the rule off |
+| `denied_groups` | This or `denied_permissions` | LuckPerms group names that are blocked. Use `"*"` to deny all players. A rule that denies nobody, such as `[]` here and no `denied_permissions`, is switched off |
 | `denied_permissions` | This or `denied_groups` | LuckPerms permissions whose holders are blocked |
 | `allowed_groups` | No | LuckPerms group names that are **exempt**. Always wins over the denied lists |
 | `allowed_permissions` | No | LuckPerms permissions whose holders are **exempt**. Always wins over the denied lists |
@@ -121,7 +152,9 @@ IDs without a namespace mean `minecraft:`. An ID that starts with `!` is a regul
 
 Multiple modes can be combined in the list, e.g. `["use", "attack"]`.
 
-Use `right_click` for buckets, boats and spawn eggs: Minecraft counts placing them as `use` in some cases, so `interact` alone doesn't stop them.
+Use `right_click` for buckets, boats and spawn eggs. Minecraft counts placing boats and emptying buckets as `use`, even when aimed at a block, so `interact` alone doesn't stop them.
+
+A rule for `minecraft:painting` with the `attack` mode also stops players breaking paintings, whatever they are holding.
 
 Only the item's own action is blocked. A player holding a denied item can still open doors, press buttons and mount horses.
 
