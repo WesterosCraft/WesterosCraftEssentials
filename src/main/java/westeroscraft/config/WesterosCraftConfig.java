@@ -17,6 +17,9 @@ public class WesterosCraftConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path CONFIG_FILE = Path.of("config/westeros-essentials/westeroscraft-essentials.json");
 
+    public static boolean disableRandomTicks = false;
+    public static boolean disableCoralDeath = false;
+    public static boolean disableEggHatching = false;
     public static boolean disableIceMelt = false;
     public static boolean disableSnowMelt = false;
     public static boolean snowLayerSurviveAny = false;
@@ -68,6 +71,9 @@ public class WesterosCraftConfig {
     }
 
     private static class ConfigData {
+        boolean disableRandomTicks = true;
+        boolean disableCoralDeath = true;
+        boolean disableEggHatching = true;
         boolean disableIceMelt = true;
         boolean disableSnowMelt = true;
         boolean snowLayerSurviveAny = true;
@@ -146,6 +152,9 @@ public class WesterosCraftConfig {
     }
 
     private static void apply(ConfigData data) {
+        disableRandomTicks = data.disableRandomTicks;
+        disableCoralDeath = data.disableCoralDeath;
+        disableEggHatching = data.disableEggHatching;
         disableIceMelt = data.disableIceMelt;
         disableSnowMelt = data.disableSnowMelt;
         snowLayerSurviveAny = data.snowLayerSurviveAny;
@@ -183,8 +192,8 @@ public class WesterosCraftConfig {
         forceAdventureMode = data.forceAdventureMode;
         protectFromAdventurePlayers = data.protectFromAdventurePlayers;
         autoRestore = sanitize(data.autoRestore);
-        LOGGER.info("Loaded config: disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}, protectFromAdventurePlayers={}",
-            disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode, protectFromAdventurePlayers);
+        LOGGER.info("Loaded config: disableRandomTicks={}, disableCoralDeath={}, disableEggHatching={}, disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}, protectFromAdventurePlayers={}",
+            disableRandomTicks, disableCoralDeath, disableEggHatching, disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode, protectFromAdventurePlayers);
         LOGGER.info("AutoRestore config: enabled={}, delaySeconds={}, permission={}",
             autoRestore.enabled, autoRestore.delaySeconds, autoRestore.permission);
         if (autoRestore.enabled && !autoRestore.allDoors && !autoRestore.allGates && !autoRestore.allTrapDoors

@@ -22,6 +22,9 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 
 | Config                    | Default | Notes                                                                      |
 |---------------------------|---------|----------------------------------------------------------------------------|
+| disableRandomTicks        | true    | Stops random ticks, the cause of most natural changes, see [Random ticks](#random-ticks) |
+| disableCoralDeath         | true    | Stops coral dying out of water                                             |
+| disableEggHatching        | true    | Stops turtle eggs, sniffer eggs and frogspawn hatching                     |
 | disableIceMelt            | true    | Disables ice melting, including the ice made by Frost Walker boots         |
 | disableSnowMelt           | true    | Disables snow melt                                                         |
 | snowLayerSurviveAny       | true    | Allows snow layers to be placed in places ordinarily not allowed           |
@@ -59,12 +62,11 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 | disablePitcherCropGrowth  | true    | Prevents pitcher crop growth                                               |
 | disableItemDrops          | true    | Deletes items that players drop, including on death without keepInventory  |
 
-### What these settings don't stop
+### Random ticks
 
-There is no setting for these vanilla changes:
+Minecraft makes most natural changes through random ticks, which the game rule `randomTickSpeed` controls for each world. `disableRandomTicks` treats that rule as 0 in every world, whatever it is set to. It covers every block, including blocks from other mods. The plant growth settings above only matter if you turn it off.
 
-- Copper oxidizing, water freezing, snow building up, amethyst growing, wet farmland drying and turtle eggs hatching. Setting the game rule `randomTickSpeed` to 0 in a world stops them all, along with most of the plant growth above.
-- Coral dying out of water, and frogspawn and sniffer eggs hatching. `randomTickSpeed` doesn't affect these.
+Bonemeal still works, and so do changes caused by players or redstone.
 
 ## Personal time and weather
 

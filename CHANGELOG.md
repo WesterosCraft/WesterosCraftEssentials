@@ -2,6 +2,18 @@
 
 Entries for 1.4.9 and older were written later, from the Modrinth release notes and the git history. Some version numbers were skipped.
 
+## 1.4.14 (2026-12-13)
+
+### Before you update
+
+- The three new settings are on by default, including when they are missing from an existing config.
+
+### Added
+
+- `disableRandomTicks` treats the `randomTickSpeed` game rule as 0 in every world. This stops all growth and decay, and also snow building up, water freezing, farmland drying, copper oxidizing and amethyst growing.
+- `disableCoralDeath` stops coral dying out of water.
+- `disableEggHatching` stops turtle eggs, sniffer eggs and frogspawn hatching.
+
 ## 1.4.13 (2026-12-13)
 
 ### Fixed
