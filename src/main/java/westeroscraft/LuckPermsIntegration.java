@@ -77,4 +77,24 @@ public class LuckPermsIntegration {
             return false;
         }
     }
+
+    /** A player's rank for name tags: their LuckPerms primary group, its weight and its "badge" meta value. */
+    public record Rank(String group, int weight, String badge) {}
+
+    /** The player's rank, or null if LuckPerms isn't available or the player isn't loaded yet. */
+    public static Rank rank(ServerPlayer player) {
+        if (!isAvailable()) return null;
+        try {
+            LuckPerms lp = LuckPermsProvider.get();
+            net.luckperms.api.model.user.User user = playerAdapter.getUser(player);
+            String group = user.getPrimaryGroup();
+            net.luckperms.api.model.group.Group g = lp.getGroupManager().getGroup(group);
+            int weight = g == null ? 0 : g.getWeight().orElse(0);
+            String badge = playerAdapter.getMetaData(player).getMetaValue("badge");
+            return new Rank(group, weight, badge);
+        } catch (Exception e) {
+            LOGGER.warn("Could not read the rank of {}: {}", player.getGameProfile().getName(), e.getMessage());
+            return null;
+        }
+    }
 }

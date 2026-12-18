@@ -40,6 +40,8 @@ public class WesterosCraftEssentials implements ModInitializer {
 		});
 
 		GameModeEnforcer.init();
+		westeroscraft.chat.RankTeams.init();
+		westeroscraft.chat.MentionPing.init();
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			AutoRestoreManager.tick();

@@ -62,6 +62,14 @@ public class WesterosCraftConfig {
     public static boolean disableItemDrops = true;
     public static boolean forceAdventureMode = true;
     public static boolean protectFromAdventurePlayers = true;
+    public static RankTeamsConfig rankTeams = new RankTeamsConfig();
+    public static boolean mentionPing = false;
+
+    public static class RankTeamsConfig {
+        public boolean enabled = false;
+        public String badgeFont = "westeroscraft:ranks";
+        public String nameColor = "white";
+    }
 
     public static class AutoRestoreConfig {
         public boolean enabled = true;
@@ -95,6 +103,8 @@ public class WesterosCraftConfig {
         boolean disableItemDrops = true;
         boolean forceAdventureMode = true;
         boolean protectFromAdventurePlayers = true;
+        RankTeamsConfig rankTeams = new RankTeamsConfig();
+        boolean mentionPing = false;
         boolean disableCactusGrowth = true;
         boolean cactusSurviveAny = true;
         boolean disableFallingBlocks = true;
@@ -266,6 +276,8 @@ public class WesterosCraftConfig {
         disableItemDrops = data.disableItemDrops;
         forceAdventureMode = data.forceAdventureMode;
         protectFromAdventurePlayers = data.protectFromAdventurePlayers;
+        rankTeams = data.rankTeams == null ? new RankTeamsConfig() : data.rankTeams;
+        mentionPing = data.mentionPing;
         autoRestore = sanitize(data.autoRestore);
         LOGGER.info("Loaded config: disableRandomTicks={}, disableCoralDeath={}, disableEggHatching={}, disableIceMelt={}, disableSnowMelt={}, snowLayerSurviveAny={}, doPreventLeafDecay={}, disableCropGrowth={}, cropSurviveAny={}, disableBambooSpread={}, bambooSurviveAny={}, disableGrassSpread={}, disableFluidTicking={}, blockWitherSpawn={}, disableMushroomGrowFade={}, mushroomSurviveAny={}, forceAdventureMode={}, protectFromAdventurePlayers={}",
             disableRandomTicks, disableCoralDeath, disableEggHatching, disableIceMelt, disableSnowMelt, snowLayerSurviveAny, doPreventLeafDecay, disableCropGrowth, cropSurviveAny, disableBambooSpread, bambooSurviveAny, disableGrassSpread, disableFluidTicking, blockWitherSpawn, disableMushroomGrowFade, mushroomSurviveAny, forceAdventureMode, protectFromAdventurePlayers);

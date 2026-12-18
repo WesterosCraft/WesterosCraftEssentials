@@ -67,6 +67,8 @@ A large array of mixins to keep the world from changing. Each has a setting in `
 | disableChorusGrowth       | true    | Prevents chorus flower growth                                              |
 | disablePitcherCropGrowth  | true    | Prevents pitcher crop growth                                               |
 | disableItemDrops          | true    | Deletes items that players drop, including on death without keepInventory  |
+| rankTeams.enabled         | false   | Name tags and player list show the LuckPerms rank, see [Rank name tags](#rank-name-tags) |
+| mentionPing               | false   | Plays a sound to a player whose name is in a chat message                  |
 
 ### Mistakes in the config
 
@@ -121,6 +123,22 @@ With `protectFromAdventurePlayers` on, players in adventure mode can't:
 - break or place blocks using items with `can_break` or `can_place_on` data
 
 This applies to everyone in adventure mode, including staff, and doesn't need LuckPerms. Riding and fighting other players still work.
+
+## Rank name tags
+
+With `rankTeams.enabled` on, every online player is put in a scoreboard team for their LuckPerms primary group. This needs LuckPerms; without it nothing happens.
+
+- The name tag shows the group's `badge` meta value in front of the name, drawn in the font `rankTeams.badgeFont` (default `westeroscraft:ranks`, from the resource pack). Set it with `lp group <group> meta set badge "<character>"`.
+- The player list sorts by group weight, highest first. Teams are named `wcr<9999 - weight>_<group>`, because the client sorts by team name.
+- `rankTeams.nameColor` is the name colour on the name tag: one of the 16 Minecraft colour names (default `white`). Name tags can't use other colours.
+- Players already in a team that isn't one of these are left alone. The teams are updated every 2 seconds and when a player joins, and a player is taken out of their team when they leave.
+
+```json
+"rankTeams": { "enabled": true, "badgeFont": "westeroscraft:ranks", "nameColor": "white" },
+"mentionPing": true
+```
+
+`mentionPing` matches whole online player names in chat, with or without `@` and with any capitals. The sender doesn't hear their own ping. The highlight in chat comes from StyledChat (`parse_mentions`), not from this mod.
 
 ## Item Restrictions
 
