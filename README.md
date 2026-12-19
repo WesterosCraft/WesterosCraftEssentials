@@ -14,6 +14,8 @@ A `/ptime` command to allow players to set their own time without affecting the 
 
 A `/pweather` command to allow players to set their own weather without affecting the server's weather
 
+`/wc verify CODE` links a player's Minecraft name to their westeroscraft.com account, see [Website link](#website-link)
+
 A /hat command to wear the held item (permission level 2, or the LuckPerms permission `westeroscraft.hat`)
 
 Doors, gates and trapdoors that reset themselves after a guest opens or closes them, see [Auto-restore](#auto-restore)
@@ -218,6 +220,40 @@ Multiple rules can target the same item. The **first matching rule** in the file
   ]
 }
 ```
+
+## Website link
+
+The build server can talk to westeroscraft.com. It is off unless `config/westeros-essentials/website.json` turns it on, and it only runs on a dedicated server, so players' copies of the mod never use it. The file is created on first start:
+
+```json
+{
+  "enabled": false,
+  "siteUrl": "https://westeroscraft.com",
+  "secret": "",
+  "outboxSeconds": 15,
+  "trustProxyLogins": false,
+  "rankGroups": { "admin": "admin", "maester": "maester", "warden": "warden", "steward": "steward", "builder": "builder", "apprentice": "apprentice" }
+}
+```
+
+| Setting          | Notes |
+|------------------|-------|
+| enabled          | Turns the link on |
+| siteUrl          | The website. Must be `https://`, or `http://localhost` for testing |
+| secret           | The shared secret. The website holds the same value as `MC_LINK_SECRET`. Never share this file |
+| outboxSeconds    | How often the server asks the website for messages, at least 5 |
+| trustProxyLogins | The link refuses to start when the server doesn't check logins with Mojang (`online-mode=false`), because a name then proves nothing. Set this to true only behind a proxy that checks logins itself |
+| rankGroups       | Website rank to LuckPerms group. When the website says a player's rank changed, the player gets that group and loses the other groups listed here. Groups not listed are never touched |
+
+How it works: the server always makes the call, so no port needs opening. Each request is signed with the secret (HMAC-SHA256 over the time, a one-off value, the address and the body); the website refuses anything unsigned, changed, replayed or more than 5 minutes old, so the server's clock must be right. Messages that can't be sent wait in `website-queue.json`; `website-state.json` remembers how far the outbox has been read. Web calls run on their own threads and never slow the game.
+
+Commands:
+
+- `/wc verify CODE`: anyone. The player gets the code from the Link account page on the website, and their name is linked at once.
+- `/wc web status`: permission level 2 or `westeroscraft.web.admin`. Shows whether the link is on, the last answer and the last problem.
+- `/wc web test`: the same permission. Sends one signed message and says whether the website accepted it.
+
+`/wce reload` rereads `website.json` and restarts the link.
 
 ## License
 

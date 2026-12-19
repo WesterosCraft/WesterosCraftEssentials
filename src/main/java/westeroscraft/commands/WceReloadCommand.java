@@ -6,6 +6,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import westeroscraft.config.WesterosCraftConfig;
 import westeroscraft.restriction.ItemRestrictionManager;
+import westeroscraft.web.WebLink;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,11 @@ public class WceReloadCommand {
                     .executes(context -> {
                         boolean configOk = WesterosCraftConfig.load();
                         ItemRestrictionManager.LoadResult rules = ItemRestrictionManager.reload();
+                        WebLink.start(context.getSource().getServer());
+                        if (WebLink.current() == null) {
+                            context.getSource().sendSuccess(
+                                () -> Component.literal("[WCE] Website link is off: " + WebLink.offReason()), false);
+                        }
                         List<String> problems = new ArrayList<>(WesterosCraftConfig.getProblems());
                         problems.addAll(rules.problems());
                         showProblems(context.getSource(), problems);

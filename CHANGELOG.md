@@ -2,6 +2,19 @@
 
 Entries for 1.4.9 and older were written later, from the Modrinth release notes and the git history. Some version numbers were skipped.
 
+## 1.5.0+mc1.21.1 (2026-12-19)
+
+### Added
+
+- Website link: the build server can talk to westeroscraft.com over signed HTTPS requests. Off unless `config/westeros-essentials/website.json` turns it on; dedicated servers only. See the README.
+- `/wc verify CODE` links a player's Minecraft name to their website account with a code from the website.
+- Website ranks set the matching LuckPerms groups, as listed in `rankGroups`.
+- `/wc web status` and `/wc web test` for operators.
+
+### Changed
+
+- The jar now bundles OkHttp, Okio and the Kotlin standard library (about 2.9 MB) for the website link.
+
 ## 1.4.16+mc1.21.1 (2026-12-13)
 
 ### Changed
