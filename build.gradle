@@ -37,6 +37,15 @@ dependencies {
 	// LuckPerms API
 	compileOnly 'net.luckperms:api:5.5'
 
+	// Website link: OkHttp and what it needs, bundled inside the jar
+	implementation "com.squareup.okhttp3:okhttp:${project.okhttp_version}"
+	include "com.squareup.okhttp3:okhttp:${project.okhttp_version}"
+	include "com.squareup.okio:okio-jvm:${project.okio_version}"
+	include "org.jetbrains.kotlin:kotlin-stdlib:${project.kotlin_stdlib_version}"
+
+	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+
 }
 
 processResources {
@@ -45,6 +54,10 @@ processResources {
 	filesMatching("fabric.mod.json") {
 		expand "version": inputs.properties.version
 	}
+}
+
+test {
+	useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {
