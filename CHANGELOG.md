@@ -13,6 +13,7 @@ Entries for 1.4.9 and older were written later, from the Modrinth release notes 
 
 ### Changed
 
+- The GitHub build workflow is gone, so nothing runs on GitHub. Build and test locally with `./gradlew build` before pushing.
 - The jar now bundles OkHttp, Okio and the Kotlin standard library (about 2.9 MB) for the website link.
 
 ## 1.4.16+mc1.21.1 (2026-12-13)
