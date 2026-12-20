@@ -56,8 +56,10 @@ There is no GitHub wiki for this repo.
 - Work on branch `fabric-1.21.1` of
   github.com/WesterosCraft/WesterosCraftEssentials (`origin`). Ask Jacob
   before pushing.
-- Bump the version on every change, dependency bumps included. Never reuse a
-  released version. Add an entry to `CHANGELOG.md` with each bump.
+- Don't bump the version until Jacob says to release this mod. Until then,
+  keep working on the same unreleased version and add to its `CHANGELOG.md`
+  entry. The next version is the one right after the last released version.
+  Never reuse a released version.
 - Versions are semantic, with the Minecraft version on the end, like
   `1.4.16+mc1.21.1`. Major: breaks worlds or configs. Minor: new features,
   blocks or settings. Patch: fixes, dependency bumps, license or metadata.
