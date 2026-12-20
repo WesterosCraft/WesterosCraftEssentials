@@ -12,6 +12,7 @@ Entries for 1.4.9 and older were written later, from the Modrinth release notes 
 - `/wc web status` and `/wc web test` for operators.
 - `rankTeams`: name tags and the player list show each player's LuckPerms rank badge, and the player list sorts by rank. Off by default.
 - `mentionPing`: a player hears a sound when their name is in a chat message. Off by default.
+- The rank badge font (`westeroscraft:ranks`, the font `rankTeams` uses by default) is now in the mod, so players see the badges without a resource pack.
 
 ### Changed
 

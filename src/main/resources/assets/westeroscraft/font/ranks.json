@@ -1,0 +1,13 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "westeroscraft:font/ranks.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue100\ue101\ue102\ue103\ue104\ue105\ue106"
+   ]
+  }
+ ]
+}
