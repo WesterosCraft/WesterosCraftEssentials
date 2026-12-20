@@ -8,7 +8,7 @@ Entries for 1.4.9 and older were written later, from the Modrinth release notes 
 
 - Website link: the build server can talk to westeroscraft.com over signed HTTPS requests. Off unless `config/westeros-essentials/website.json` turns it on; dedicated servers only. See the README.
 - `/wc verify CODE` links a player's Minecraft name to their website account with a code from the website.
-- Website ranks set the matching LuckPerms groups, as listed in `rankGroups`.
+- Website ranks set the matching LuckPerms groups, as listed in `rankGroups`. A group missing from LuckPerms is logged and not given.
 - `/wc web status` and `/wc web test` for operators.
 
 ### Changed

@@ -251,6 +251,10 @@ public final class WebLink {
         return FabricLoader.getInstance().isModLoaded("luckperms");
     }
 
+    public String dashboardUrl() {
+        return config.siteUrl + "/dashboard";
+    }
+
     public MinecraftServer server() {
         return server;
     }

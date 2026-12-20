@@ -28,7 +28,7 @@ How it works, in short (details in `CLAUDE.md` and `README.md`):
   such as `/hat` fall back to operator level 2.
 - Website link (`westeroscraft.web`): server-only, off without
   `config/westeros-essentials/website.json`. Signs requests the same way as
-  the website's `src/server/mc-link/signature.ts` (ADR-0026 in
+  the website's `src/server/mc-link/signature.ts` (the minecraft-server-link ADR in
   westeroscraft-tanstack); `SignerTest` holds a shared fixed vector, so a
   change on one side must change both.
 - Mojang mappings. Version: `mod_version` in `gradle.properties`.

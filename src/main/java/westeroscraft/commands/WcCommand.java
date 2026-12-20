@@ -27,7 +27,6 @@ import java.util.concurrent.TimeUnit;
  */
 public class WcCommand {
     public static final String ADMIN_PERMISSION = "westeroscraft.web.admin";
-    private static final String DASHBOARD = "https://westeroscraft.com/dashboard";
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
@@ -56,6 +55,7 @@ public class WcCommand {
         UUID uuid = player.getUUID();
         String name = player.getGameProfile().getName();
         MinecraftServer server = context.getSource().getServer();
+        String dashboard = link.dashboardUrl();
 
         CompletableFuture<JsonObject> reply = link.verify(uuid, name, code);
         CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS).execute(() -> {
@@ -76,10 +76,10 @@ public class WcCommand {
             tell(server, uuid, line);
             if (ok) {
                 tell(server, uuid, Component.literal("Open your dashboard: ").withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(DASHBOARD).withStyle(Style.EMPTY
+                    .append(Component.literal(dashboard).withStyle(Style.EMPTY
                         .withColor(ChatFormatting.AQUA)
                         .withUnderlined(true)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, DASHBOARD)))));
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, dashboard)))));
             }
         }));
         return 1;
