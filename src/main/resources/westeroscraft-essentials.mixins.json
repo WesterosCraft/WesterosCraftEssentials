@@ -54,6 +54,7 @@
 		"SpreadingSnowyDirtBlockMixin",
 		"StemBlockMixin",
 		"SugarCaneBlockMixin",
+		"SupportingBlockMixin",
 		"SweetBerryBushBlockMixin",
 		"TrapDoorBlockInvoker",
 		"TrapDoorBlockMixin",

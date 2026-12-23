@@ -84,6 +84,10 @@ Minecraft makes most natural changes through random ticks, which the game rule `
 
 Bonemeal still works, and so do changes caused by players or redstone.
 
+### Stray chunks after a world change
+
+Minecraft remembers the block a player stands on, even after they change world, and creates a chunk at that position in the new world. The mod clears it on every world change, so these chunks no longer appear. There is no setting for this.
+
 ## Personal time and weather
 
 These commands run on the player's own client, so the mod has to be installed there. They need no permission.

@@ -2,6 +2,12 @@
 
 Entries for 1.4.9 and older were written later, from the Modrinth release notes and the git history. Some version numbers were skipped.
 
+## Unreleased
+
+### Fixed
+
+- Changing world no longer creates a stray chunk in the new world at the place where the player stood in the old one. These appeared far outside the borders.
+
 ## 1.5.0+mc1.21.1 (2026-12-19)
 
 ### Added
