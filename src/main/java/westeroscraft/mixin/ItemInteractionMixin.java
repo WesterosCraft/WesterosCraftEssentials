@@ -23,6 +23,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import westeroscraft.adventure.AdventureProtection;
 import westeroscraft.restriction.ItemRestrictionManager;
 import westeroscraft.restriction.MenuGuard;
 
@@ -36,6 +37,10 @@ public class ItemInteractionMixin {
     /** Set when the current click ignored a denied item and carried on as if empty-handed. */
     @Unique
     private boolean wce$skippedItem;
+
+    /** Set when the current click ignored the held item because the player is in adventure mode. */
+    @Unique
+    private boolean wce$protectedBlock;
 
     /**
      * Right-click in air — "use" mode.
@@ -64,9 +69,19 @@ public class ItemInteractionMixin {
             return InteractionResult.FAIL;
         }
         BlockState before = level.getBlockState(hitResult.getBlockPos());
+        if (!skipsBlock && AdventureProtection.isRestricted(player) && AdventureProtection.isChangedByClick(before.getBlock())) {
+            // The client may already show the plant or berries in the player's hand
+            player.containerMenu.sendAllDataToRemote();
+            return InteractionResult.FAIL;
+        }
         AbstractContainerMenu menuBefore = player.containerMenu;
         wce$skippedItem = false;
+        wce$protectedBlock = false;
         InteractionResult result = MenuGuard.whileClicking(player, blockId, () -> original.call(player, level, stack, hand, hitResult));
+        if (wce$protectedBlock) {
+            // The client may have assumed the item was used up
+            player.containerMenu.sendAllDataToRemote();
+        }
         if (wce$skippedItem && result.consumesAction()) {
             boolean blockReacted = level.getBlockState(hitResult.getBlockPos()) != before
                 || player.containerMenu != menuBefore
@@ -92,6 +107,11 @@ public class ItemInteractionMixin {
     private ItemInteractionResult wce$checkItemOnReactiveBlock(BlockState state, ItemStack stack, Level level, Player player,
                                                                InteractionHand hand, BlockHitResult hitResult,
                                                                Operation<ItemInteractionResult> original) {
+        // Adventure-mode players can't fill, empty, plant, shear or light anything with the item they hold
+        if (!stack.isEmpty() && AdventureProtection.isRestricted(player)) {
+            wce$protectedBlock = true;
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
         if (player instanceof ServerPlayer serverPlayer
                 && ItemRestrictionManager.isItemDenied(serverPlayer, stack, ItemRestrictionManager.MODE_INTERACT)) {
             wce$skippedItem = true;

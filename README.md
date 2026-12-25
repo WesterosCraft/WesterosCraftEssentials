@@ -125,6 +125,8 @@ With `protectFromAdventurePlayers` on, players in adventure mode can't:
 - hurt mobs, or break armor stands, vehicles, leads and end crystals, including with projectiles
 - trample turtle eggs, on foot or while riding
 - break or place blocks using items with `can_break` or `can_place_on` data
+- change a block with the item they hold, such as filling a cauldron, planting a flower pot, shearing a pumpkin or beehive, or putting food on a campfire. The click counts as empty-handed instead, so doors and levers still work
+- empty flower pots, composters, jukeboxes and chiseled bookshelves, pick berries, put out candles, eat cake, tune note blocks, use respawn anchors or move dragon eggs
 
 This applies to everyone in adventure mode, including staff, and doesn't need LuckPerms. Riding and fighting other players still work.
 
