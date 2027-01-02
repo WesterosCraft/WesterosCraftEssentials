@@ -16,6 +16,7 @@ import westeroscraft.config.WesterosCraftConfig;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Puts each online player in a scoreboard team for their LuckPerms rank, so name tags show the rank badge
@@ -26,14 +27,19 @@ import java.util.Locale;
  */
 public final class RankTeams {
     private static final String PREFIX = "wcr";
+    private static final Pattern TEAM_NAME = Pattern.compile(PREFIX + "\\d{4,}_.+");
     private static int ticks = 0;
 
     private RankTeams() {}
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (!WesterosCraftConfig.rankTeams.enabled || ++ticks % 40 != 0) return;
-            update(server);
+            if (++ticks % 40 != 0) return;
+            if (WesterosCraftConfig.rankTeams.enabled) {
+                update(server);
+            } else {
+                removeAll(server);
+            }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (WesterosCraftConfig.rankTeams.enabled) server.execute(() -> update(server));
@@ -44,6 +50,14 @@ public final class RankTeams {
             PlayerTeam team = sb.getPlayersTeam(name);
             if (team != null && team.getName().startsWith(PREFIX)) sb.removePlayerFromTeam(name, team);
         });
+    }
+
+    /** Takes the badges away again after rankTeams is switched off with /wce reload. */
+    private static void removeAll(MinecraftServer server) {
+        Scoreboard sb = server.getScoreboard();
+        for (PlayerTeam team : new ArrayList<>(sb.getPlayerTeams())) {
+            if (TEAM_NAME.matcher(team.getName()).matches()) sb.removePlayerTeam(team);
+        }
     }
 
     public static void update(MinecraftServer server) {
@@ -61,6 +75,8 @@ public final class RankTeams {
             String teamName = String.format(Locale.ROOT, "%s%04d_%s", PREFIX, Math.max(0, 9999 - rank.weight()), rank.group());
             PlayerTeam team = sb.getPlayerTeam(teamName);
             if (team == null) team = sb.addPlayerTeam(teamName);
+            // On by default in Minecraft, which would show spectators and invisible players to their own rank
+            if (team.canSeeFriendlyInvisibles()) team.setSeeFriendlyInvisibles(false);
             Component prefix = Component.empty();
             if (rank.badge() != null && !rank.badge().isEmpty()) {
                 MutableComponent badge = Component.literal(rank.badge()).withStyle(Style.EMPTY.withColor(ChatFormatting.WHITE));

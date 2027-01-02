@@ -1,8 +1,11 @@
 package westeroscraft.restore;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
@@ -13,8 +16,11 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import westeroscraft.LuckPermsIntegration;
 import westeroscraft.config.WesterosCraftConfig;
 import westeroscraft.mixin.FenceGateBlockAccessor;
 import westeroscraft.mixin.TrapDoorBlockInvoker;
@@ -88,12 +94,24 @@ public class AutoRestoreManager {
         };
     }
 
+    /** After a player clicked a door that isn't a {@link DoorBlock}: the same rules as in DoorBlockMixin. */
+    public static void afterWesterosDoorClick(ServerPlayer player, Level level, BlockPos pos, BlockState before) {
+        if (!isAutoRestoreBlock(before.getBlock(), BlockType.DOOR)) return;
+        if (player.isCreative()) {
+            cancelRestore(level, pos, BlockType.DOOR);
+        } else if (LuckPermsIntegration.hasPermissionStrict(player, WesterosCraftConfig.autoRestore.permission)) {
+            scheduleRestore(level, pos, before.getValue(DoorBlock.OPEN), BlockType.DOOR);
+        }
+    }
+
     /** Both halves of a door share one key (the lower half), so clicking either half updates the same restore. */
     private static PendingRestore keyFor(Level level, BlockPos pos, BlockType type) {
         if (type == BlockType.DOOR) {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
                 pos = pos.below();
+            } else if (WesterosDoors.isDoor(state)) {
+                pos = WesterosDoors.origin(pos, state);
             }
         }
         return new PendingRestore(level, pos);
@@ -171,6 +189,14 @@ public class AutoRestoreManager {
                         doorBlock.setOpen(null, pending.level, state, pending.pos, info.originalOpen);
                         String blockId = BuiltInRegistries.BLOCK.getKey(block).toString();
                         LOGGER.info("Auto-restored door {} at {} to open={}", blockId, pending.pos, info.originalOpen);
+                    }
+                } else if (WesterosDoors.isDoor(state) && isAutoRestoreBlock(block, BlockType.DOOR)
+                        && state.getValue(DoorBlock.OPEN) != info.originalOpen) {
+                    // A click moves every part together, with the door's own sound and animation
+                    InteractionResult result = state.useWithoutItem(pending.level, null,
+                        new BlockHitResult(Vec3.atCenterOf(pending.pos), Direction.UP, pending.pos, false));
+                    if (result.consumesAction()) {
+                        LOGGER.info("Auto-restored door {} at {} to open={}", BuiltInRegistries.BLOCK.getKey(block), pending.pos, info.originalOpen);
                     }
                 }
                 iter.remove();

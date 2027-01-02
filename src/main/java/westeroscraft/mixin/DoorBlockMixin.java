@@ -39,7 +39,8 @@ public abstract class DoorBlockMixin {
         Boolean originalOpen = originalOpenState.get();
         originalOpenState.remove();
 
-        if (originalOpen == null) {
+        // Iron doors and trapdoors ignore clicks; only redstone moves them, so there is nothing to put back
+        if (originalOpen == null || !cir.getReturnValue().consumesAction()) {
             return;
         }
 

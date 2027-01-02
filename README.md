@@ -110,7 +110,7 @@ No blocks are selected by default, so it has no effect until you choose some und
 | `enabled` | `true` | Turns the feature on |
 | `delaySeconds` | `30` | Seconds before a block is reset. Using it again restarts the delay |
 | `permission` | `wcessentials.autorestore` | Permission whose holders' changes are reset |
-| `allDoors`, `allGates`, `allTrapDoors` | `false` | Applies to every block of that type |
+| `allDoors`, `allGates`, `allTrapDoors` | `false` | Applies to every block of that type. Doors include the half, tall and big doors of WesterosBlocks |
 | `doors`, `gates`, `trapDoors` | `[]` | Block IDs to apply to, if not all of them |
 
 ## Adventure mode
@@ -124,6 +124,9 @@ With `protectFromAdventurePlayers` on, players in adventure mode can't:
 - trample turtle eggs, on foot or while riding
 - break or place blocks using items with `can_break` or `can_place_on` data
 - change a block with the item they hold, such as filling a cauldron, planting a flower pot, shearing a pumpkin or beehive, or putting food on a campfire. The click counts as empty-handed instead, so doors and levers still work
+- use an item on a mob, such as shearing, dyeing, feeding, naming or leashing it, or take the item an allay holds
+- place boats or lily pads, or throw eggs
+- break decorated pots, light or put out fires, or set off TNT with arrows and thrown items
 - empty flower pots, composters, jukeboxes and chiseled bookshelves, pick berries, put out candles, eat cake, tune note blocks, use respawn anchors or move dragon eggs
 
 This applies to everyone in adventure mode, including staff, and doesn't need LuckPerms. Riding and fighting other players still work.

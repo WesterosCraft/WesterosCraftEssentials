@@ -208,19 +208,24 @@ public class WesterosCraftConfig {
 
     /** Report mistakes, and return the settings with any unusable true/false value replaced by its default. */
     private static JsonObject check(JsonObject complete, JsonObject defaults, List<String> problems) {
-        JsonObject defaultRestore = defaults.getAsJsonObject("autoRestore");
-        Map<String, String> inRestore = new LinkedHashMap<>();
-        defaultRestore.keySet().forEach(name -> inRestore.put(name, "inside autoRestore"));
-        ConfigCheck.findUnknown(complete, "", defaults.keySet(), inRestore, problems);
+        // Groups of settings inside the file, such as autoRestore and rankTeams
+        List<String> groups = defaults.keySet().stream().filter(name -> defaults.get(name).isJsonObject()).toList();
+        Map<String, String> inGroup = new LinkedHashMap<>();
+        for (String group : groups) {
+            defaults.getAsJsonObject(group).keySet().forEach(name -> inGroup.putIfAbsent(name, "inside " + group));
+        }
+        ConfigCheck.findUnknown(complete, "", defaults.keySet(), inGroup, problems);
 
         JsonObject usable = complete.deepCopy();
         checkBooleans(usable, defaults, "", problems);
-        if (usable.get("autoRestore").isJsonObject()) {
+        for (String group : groups) {
+            if (!usable.get(group).isJsonObject()) continue;
             Map<String, String> atTop = new LinkedHashMap<>();
-            defaults.keySet().forEach(name -> atTop.put(name, "outside autoRestore"));
-            JsonObject restore = usable.getAsJsonObject("autoRestore");
-            ConfigCheck.findUnknown(restore, " in autoRestore", defaultRestore.keySet(), atTop, problems);
-            checkBooleans(restore, defaultRestore, " in autoRestore", problems);
+            defaults.keySet().forEach(name -> atTop.put(name, "outside " + group));
+            JsonObject settings = usable.getAsJsonObject(group);
+            JsonObject groupDefaults = defaults.getAsJsonObject(group);
+            ConfigCheck.findUnknown(settings, " in " + group, groupDefaults.keySet(), atTop, problems);
+            checkBooleans(settings, groupDefaults, " in " + group, problems);
         }
         return usable;
     }

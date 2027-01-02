@@ -24,6 +24,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import westeroscraft.adventure.AdventureProtection;
+import westeroscraft.restore.AutoRestoreManager;
+import westeroscraft.restore.WesterosDoors;
 import westeroscraft.restriction.ItemRestrictionManager;
 import westeroscraft.restriction.MenuGuard;
 
@@ -50,6 +52,10 @@ public class ItemInteractionMixin {
                                    InteractionHand hand,
                                    CallbackInfoReturnable<InteractionResult> cir) {
         if (ItemRestrictionManager.checkAndDenyItem(player, stack, ItemRestrictionManager.MODE_USE)) {
+            cir.setReturnValue(InteractionResult.FAIL);
+        } else if (AdventureProtection.isRestricted(player) && AdventureProtection.placesWhenUsed(stack.getItem())) {
+            // The client may already have used up the item
+            player.containerMenu.sendAllDataToRemote();
             cir.setReturnValue(InteractionResult.FAIL);
         }
     }
@@ -118,6 +124,18 @@ public class ItemInteractionMixin {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         return original.call(state, stack, level, player, hand, hitResult);
+    }
+
+    /** WesterosBlocks' half, tall and big doors, for auto-restore. Minecraft's own doors have their own mixin. */
+    @WrapOperation(method = "useItemOn", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/level/block/state/BlockState;useWithoutItem(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
+    private InteractionResult wce$restoreWesterosDoors(BlockState state, Level level, Player player, BlockHitResult hitResult,
+                                                       Operation<InteractionResult> original) {
+        InteractionResult result = original.call(state, level, player, hitResult);
+        if (result.consumesAction() && player instanceof ServerPlayer serverPlayer && WesterosDoors.isDoor(state)) {
+            AutoRestoreManager.afterWesterosDoorClick(serverPlayer, level, hitResult.getBlockPos(), state);
+        }
+        return result;
     }
 
     /**

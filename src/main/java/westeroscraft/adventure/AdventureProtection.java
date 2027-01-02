@@ -2,6 +2,10 @@ package westeroscraft.adventure;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.EggItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.AbstractCandleBlock;
 import net.minecraft.world.level.block.Block;
@@ -43,5 +47,13 @@ public class AdventureProtection {
             || block instanceof JukeboxBlock
             || block instanceof ChiseledBookShelfBlock
             || block instanceof RespawnAnchorBlock;
+    }
+
+    /**
+     * Items that put something in the world when used, without Minecraft checking for adventure mode.
+     * It checks the others, such as buckets and spawn eggs, itself.
+     */
+    public static boolean placesWhenUsed(Item item) {
+        return item instanceof BoatItem || item instanceof PlaceOnWaterBlockItem || item instanceof EggItem;
     }
 }

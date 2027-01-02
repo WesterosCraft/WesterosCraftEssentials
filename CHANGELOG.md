@@ -2,6 +2,20 @@
 
 Entries for 1.4.9 and older were written later, from the Modrinth release notes and the git history. Some version numbers were skipped.
 
+## 1.5.3+mc1.21.1 (2027-01-02)
+
+### Fixed
+
+- Auto-restore now covers WesterosBlocks' half, tall and big doors, under `allDoors` or by ID in `doors`.
+- `protectFromAdventurePlayers` now also stops adventure-mode players using items on mobs (shearing, dyeing, feeding, naming, leashing), taking an allay's item, placing boats and lily pads, throwing eggs, and changing blocks with arrows or thrown items.
+- Auto-restore ignores clicks on iron doors and iron trapdoors. Before, a guest's click made a door that redstone opened afterwards shut again.
+- With `rankTeams` on, spectators and invisible players no longer show to players of the same rank.
+- Turning `rankTeams` off with `/wce reload` removes the badges within 2 seconds. Before, they stayed until each player left.
+- Mistakes inside `rankTeams` in the main config are reported like those in the rest of the file.
+- `forceAdventureMode` no longer takes creative mode away on a teleport within the same world, only on a world change.
+- `/hat` with nothing in hand says what it did, or asks you to hold an item.
+- With `disableHunger` on, the hunger bar no longer flickers.
+
 ## 1.5.2+mc1.21.1 (2026-12-26)
 
 ### Fixed

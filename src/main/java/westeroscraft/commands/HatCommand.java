@@ -34,6 +34,10 @@ public class HatCommand {
         ItemStack selected = inventory.getSelected();
         ItemStack head = inventory.getArmor(EquipmentSlot.HEAD.getIndex());
 
+        if (selected.isEmpty() && head.isEmpty()) {
+            context.getSource().sendFailure(Component.literal("Hold the item you want to wear."));
+            return 0;
+        }
         if (EnchantmentHelper.has(head, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) {
             context.getSource().sendFailure(Component.literal("Your helmet is cursed and cannot be removed."));
             return 0;
@@ -41,7 +45,8 @@ public class HatCommand {
 
         player.setItemInHand(InteractionHand.MAIN_HAND, head);
         inventory.armor.set(EquipmentSlot.HEAD.getIndex(), selected);
-        context.getSource().sendSuccess(() -> Component.literal("Enjoy your new hat!"), false);
+        String message = selected.isEmpty() ? "Hat removed." : "Enjoy your new hat!";
+        context.getSource().sendSuccess(() -> Component.literal(message), false);
         return 1;
     }
 }

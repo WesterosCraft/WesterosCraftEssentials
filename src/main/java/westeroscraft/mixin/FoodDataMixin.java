@@ -16,7 +16,8 @@ public abstract class FoodDataMixin {
 
     protected FoodDataMixin() {}
 
-    @Inject(method = "tick", at = @At("HEAD"))
+    // Before, so healing always works. After, so the hunger bar doesn't flicker when exhaustion takes a point
+    @Inject(method = "tick", at = {@At("HEAD"), @At("RETURN")})
     private void doTick(Player player, CallbackInfo ci) {
         if(WesterosCraftConfig.disableHunger) {
             foodLevel = 20;
